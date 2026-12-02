@@ -1,0 +1,22 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.num { font-size: 32px; font-weight: 700; }
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+}
+table { width: 100%; }
+.badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.status-approved { background: #e0f5e6; color: #1b7a3a; }
+.status-rejected { background: #fde4e4; color: #b3261e; }
+.status-in-review, .status-submitted { background: #e3edfd; color: #1a4fb3; }
+.status-kyc-pending { background: #fff3d6; color: #8a5a00; }
+.stats mat-icon { margin-bottom: 4px; }
+mat-card-header { margin-bottom: 8px; }

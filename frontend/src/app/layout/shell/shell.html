@@ -16,7 +16,7 @@
       <span>Customer Portal</span>
       <span class="spacer"></span>
       <button mat-icon-button aria-label="Notifications"><mat-icon>notifications</mat-icon></button>
-      <button mat-icon-button aria-label="Profile"><mat-icon>account_circle</mat-icon></button>
+      <button mat-icon-button aria-label="Profile" (click)="goToProfile()"><mat-icon>account_circle</mat-icon></button>
     </mat-toolbar>
     <main class="content">
       <router-outlet />

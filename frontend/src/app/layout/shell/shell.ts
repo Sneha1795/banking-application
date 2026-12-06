@@ -5,6 +5,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-shell',
@@ -24,4 +25,10 @@ export class Shell {
     { label: 'Notifications', icon: 'notifications', link: '/notifications' },
     { label: 'AI Assistant', icon: 'smart_toy', link: '/ai-assistant' },
   ];
+  constructor(private router:Router){
+
+  }
+  goToProfile(){
+    this.router.navigate(['/profile']);
+  }
 }

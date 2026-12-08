@@ -49,6 +49,12 @@ export const routes: Routes = [
         import('./features/kyc/kyc-upload/kyc-upload')
         .then((m) => m.KycUpload),
       },
+      {
+       path: 'tracking',
+       loadComponent: () =>
+       import('./features/tracking/application-tracking/application-tracking')
+       .then((m) => m.ApplicationTracking),
+      },
     ],
   },
 

@@ -1,0 +1,56 @@
+<div class="tracking-page">
+  <h1>Track Your Applications</h1>
+  <p class="subtitle">
+    Monitor the progress of your banking applications.
+  </p>
+
+  @for (app of applications; track app.id) {
+    <div class="application-card">
+      <div class="application-header">
+        <div>
+          <h2>{{ app.productName }}</h2>
+          <p class="application-id">Application ID: {{ app.id }}</p>
+          <p class="date">Submitted on: {{ app.submittedDate }}</p>
+        </div>
+
+        <span class="status" [class]="app.status.toLowerCase().replace(' ', '-')">
+          {{ app.status }}
+        </span>
+      </div>
+
+      @if (app.status !== 'Rejected') {
+        <div class="timeline">
+          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 1">
+            <div class="step-circle">1</div>
+            <span>Submitted</span>
+          </div>
+
+          <div class="timeline-line" [class.completed]="getProgress(app.status) >= 2"></div>
+
+          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 2">
+            <div class="step-circle">2</div>
+            <span>KYC</span>
+          </div>
+
+          <div class="timeline-line" [class.completed]="getProgress(app.status) >= 3"></div>
+
+          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 3">
+            <div class="step-circle">3</div>
+            <span>In Review</span>
+          </div>
+
+          <div class="timeline-line" [class.completed]="getProgress(app.status) >= 4"></div>
+
+          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 4">
+            <div class="step-circle">4</div>
+            <span>Approved</span>
+          </div>
+        </div>
+      } @else {
+        <p class="rejected-message">
+          This application was rejected. Please contact support for more information.
+        </p>
+      }
+    </div>
+  }
+</div>

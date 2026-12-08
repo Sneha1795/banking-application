@@ -43,6 +43,12 @@ export const routes: Routes = [
         import('./features/products/product-details/product-details')
         .then((m) => m.ProductDetails),
       },
+      {
+        path: 'kyc',
+        loadComponent: () =>
+        import('./features/kyc/kyc-upload/kyc-upload')
+        .then((m) => m.KycUpload),
+      },
     ],
   },
 

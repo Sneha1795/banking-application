@@ -1,0 +1,26 @@
+@if (product) {
+  <div class="details-page">
+    <a routerLink="/products" class="back-link">← Back to Products</a>
+
+    <div class="details-card">
+      <div class="product-icon">
+        <span class="material-symbols-outlined">{{ product.icon }}</span>
+      </div>
+
+      <p class="category">{{ product.category }}</p>
+      <h1>{{ product.name }}</h1>
+      <p class="description">{{ product.description }}</p>
+
+      <h2>Key Features</h2>
+      <ul>
+        @for (feature of product.features; track feature) {
+          <li>{{ feature }}</li>
+        }
+      </ul>
+
+      <button type="button">Apply Now</button>
+    </div>
+  </div>
+} @else {
+  <p class="not-found">Product not found.</p>
+}

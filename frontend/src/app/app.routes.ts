@@ -1,11 +1,51 @@
+
 import { Routes } from '@angular/router';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
-  // Member 1 will add /login and /register here, OUTSIDE the shell
-  {path:'register',loadComponent:()=>import('./features/auth/register/register').then((m)=>m.Register)},
-  {path:'',loadComponent:()=>import('./features/auth/login/login').then((m)=>m.Login)},
-  {path:'dashboard',loadComponent:()=>import('./features/dashboard/dashboard').then((m)=>m.Dashboard)},
-  {path:'profile',loadComponent:()=>import('./features/profile/profile').then((m)=>m.Profile)},
+  // Authentication pages - outside the Shell
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/auth/register/register').then((m) => m.Register),
+  },
+
+  // Customer portal - pages share the Shell layout
+  {
+    path: '',
+    component: Shell,
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/profile/profile').then((m) => m.Profile),
+      },
+      {
+        path: 'products',
+        loadComponent: () =>
+        import('./features/products/products-list/products-list')
+        .then((m) => m.ProductsList),
+      },
+      {
+        path: 'products/:id',
+        loadComponent: () =>
+        import('./features/products/product-details/product-details')
+        .then((m) => m.ProductDetails),
+      },
+    ],
+  },
+
+  // Unknown routes redirect to login
   { path: '**', redirectTo: '' },
 ];

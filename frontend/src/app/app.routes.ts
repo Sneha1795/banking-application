@@ -61,6 +61,12 @@ export const routes: Routes = [
        import('./features/notifications/notifications/notifications')
        .then((m) => m.Notifications),
       },
+      {
+       path: 'ai-assistant',
+       loadComponent: () =>
+       import('./features/ai-assistant/ai-assistant/ai-assistant')
+       .then((m) => m.AiAssistant),
+      },
     ],
   },
 

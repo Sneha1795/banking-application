@@ -1,0 +1,86 @@
+<div class="notifications-page">
+  <div class="page-header">
+    <div>
+      <h1>Notifications</h1>
+      <p class="subtitle">Stay updated with your banking activities.</p>
+    </div>
+
+    <button
+      class="mark-all-button"
+      type="button"
+      (click)="markAllAsRead()"
+      [disabled]="unreadCount === 0"
+    >
+      Mark all as read
+    </button>
+  </div>
+
+  <div class="notification-summary">
+    <span>{{ unreadCount }} unread notifications</span>
+  </div>
+
+  <div class="filters">
+    <button
+      type="button"
+      [class.active]="activeFilter === 'All'"
+      (click)="setFilter('All')"
+    >
+      All
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeFilter === 'Unread'"
+      (click)="setFilter('Unread')"
+    >
+      Unread
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeFilter === 'Read'"
+      (click)="setFilter('Read')"
+    >
+      Read
+    </button>
+  </div>
+
+  <div class="notification-list">
+    @for (notification of filteredNotifications; track notification.id) {
+      <div class="notification-card" [class.unread]="!notification.read">
+        <div class="notification-content">
+          <div class="notification-heading">
+            <h2>{{ notification.title }}</h2>
+            @if (!notification.read) {
+              <span class="unread-dot"></span>
+            }
+          </div>
+
+          <p>{{ notification.message }}</p>
+
+          <div class="notification-meta">
+            <span>{{ notification.type }}</span>
+            <span>{{ notification.date }}</span>
+          </div>
+        </div>
+
+        @if (!notification.read) {
+          <button
+            type="button"
+            class="mark-read-button"
+            (click)="markAsRead(notification)"
+          >
+            Mark as read
+          </button>
+        } @else {
+          <span class="read-label">Read</span>
+        }
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <h2>No notifications found</h2>
+        <p>There are no notifications in this category.</p>
+      </div>
+    }
+  </div>
+</div>

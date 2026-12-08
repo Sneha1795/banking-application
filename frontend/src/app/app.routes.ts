@@ -55,6 +55,12 @@ export const routes: Routes = [
        import('./features/tracking/application-tracking/application-tracking')
        .then((m) => m.ApplicationTracking),
       },
+      {
+       path: 'notifications',
+       loadComponent: () =>
+       import('./features/notifications/notifications/notifications')
+       .then((m) => m.Notifications),
+      },
     ],
   },
 

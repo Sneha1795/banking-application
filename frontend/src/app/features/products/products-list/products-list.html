@@ -1,0 +1,29 @@
+<div class="products-page">
+  <h1>Our Banking Products</h1>
+  <p class="subtitle">Explore our products and find the right solution for your financial needs.</p>
+
+  <div class="products-grid">
+    @for (product of products; track product.id) {
+      <div class="product-card">
+        <div class="product-icon">
+          <span class="material-symbols-outlined">{{ product.icon }}</span>
+        </div>
+
+        <p class="category">{{ product.category }}</p>
+        <h2>{{ product.name }}</h2>
+        <p class="description">{{ product.description }}</p>
+
+        <h3>Key Features</h3>
+        <ul>
+          @for (feature of product.features; track feature) {
+            <li>{{ feature }}</li>
+          }
+        </ul>
+
+        <a [routerLink]="['/products', product.id]" class="details-button">
+          View Details
+        </a>
+      </div>
+    }
+  </div>
+</div>

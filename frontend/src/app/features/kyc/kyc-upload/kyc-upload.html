@@ -1,0 +1,51 @@
+<div class="kyc-page">
+  <h1>KYC Document Upload</h1>
+  <p class="subtitle">
+    Upload the documents required to verify your identity.
+  </p>
+
+  <div class="upload-card">
+    <h2>Upload a Document</h2>
+
+    <label for="documentType">Document Type</label>
+    <select id="documentType" [(ngModel)]="selectedType">
+      <option value="">Select document type</option>
+
+      @for (type of documentTypes; track type) {
+        <option [value]="type">{{ type }}</option>
+      }
+    </select>
+
+    <label for="fileInput">Choose File</label>
+    <input
+      id="fileInput"
+      type="file"
+      accept=".pdf,.jpg,.jpeg,.png"
+      (change)="onFileSelected($event)"
+      [disabled]="!selectedType"
+    />
+
+    <p class="hint">Accepted formats: PDF, JPG, PNG. Maximum size: 5 MB.</p>
+  </div>
+
+  <div class="documents-card">
+    <h2>Your Documents</h2>
+
+    @if (documents.length === 0) {
+      <p class="empty-message">No documents selected yet.</p>
+    } @else {
+      <div class="document-list">
+        @for (doc of documents; track doc.type) {
+          <div class="document-item">
+            <div>
+              <h3>{{ doc.type }}</h3>
+              <p>{{ doc.fileName }}</p>
+            </div>
+
+            <span class="status">{{ doc.status }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

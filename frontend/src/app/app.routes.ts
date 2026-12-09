@@ -3,7 +3,6 @@ import { Routes } from '@angular/router';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
-  // Authentication pages - outside the Shell
   {
     path: '',
     pathMatch: 'full',
@@ -16,7 +15,6 @@ export const routes: Routes = [
       import('./features/auth/register/register').then((m) => m.Register),
   },
 
-  // Customer portal - pages share the Shell layout
   {
     path: '',
     component: Shell,
@@ -36,6 +34,12 @@ export const routes: Routes = [
         loadComponent: () =>
         import('./features/products/products-list/products-list')
         .then((m) => m.ProductsList),
+      },
+      {
+        path: 'products/:id/apply',
+        loadComponent: () =>
+          import('./features/products/product-application/product-application')
+            .then((m) => m.ProductApplication),
       },
       {
         path: 'products/:id',
@@ -70,6 +74,5 @@ export const routes: Routes = [
     ],
   },
 
-  // Unknown routes redirect to login
   { path: '**', redirectTo: '' },
 ];

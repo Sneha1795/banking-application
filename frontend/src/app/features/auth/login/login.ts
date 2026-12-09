@@ -20,9 +20,8 @@ export class Login {
   email = '';
   password = '';
 
-  // Static login credentials
-  staticEmail = 'samyukthatikkireddi@gmail.com';
-  staticPassword = 'Samyu@123';
+  staticEmail = 'admin@gmail.com';
+  staticPassword = 'admin@123';
 
   goToRegister() {
     this.router.navigate(['/register']);
@@ -30,7 +29,6 @@ export class Login {
 
   login() {
 
-    // Email validation
     if (!this.email.trim()) {
       this.snackBar.open('Please enter your email', 'Close', {
         duration: 3000
@@ -45,7 +43,6 @@ export class Login {
       return;
     }
 
-    // Password validation
     if (!this.password) {
       this.snackBar.open('Please enter your password', 'Close', {
         duration: 3000
@@ -53,7 +50,6 @@ export class Login {
       return;
     }
 
-    // Check static credentials
     if (
       this.email.trim() !== this.staticEmail ||
       this.password !== this.staticPassword
@@ -65,7 +61,6 @@ export class Login {
       return;
     }
 
-    // Login successful
     this.snackBar.open('Login Successful!', 'Close', {
       duration: 3000
     });

@@ -16,9 +16,9 @@ export class Profile {
 
   isEditing = false;
 
-  firstName = 'Samyuktha';
-  lastName = 'Tikkireddi';
-  email = 'samyuktha@gmail.com';
+  firstName = 'John';
+  lastName = 'Doe';
+  email = 'john.doe@gmail.com';
   phone = '9876543210';
   dateOfBirth = '2004-05-15';
   address = 'Hyderabad, Telangana';

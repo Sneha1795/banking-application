@@ -18,7 +18,11 @@
         }
       </ul>
 
-      <button type="button">Apply Now</button>
+      <a
+        [routerLink]="['/products', product.id, 'apply']"
+        class="apply-button">
+        Apply Now
+      </a>
     </div>
   </div>
 } @else {

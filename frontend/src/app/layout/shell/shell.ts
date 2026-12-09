@@ -22,7 +22,6 @@ export class Shell {
     { label: 'Products', icon: 'account_balance', link: '/products' },
     { label: 'KYC Documents', icon: 'upload_file', link: '/kyc' },
     { label: 'Track Applications', icon: 'track_changes', link: '/tracking' },
-    { label: 'Notifications', icon: 'notifications', link: '/notifications' },
     { label: 'AI Assistant', icon: 'smart_toy', link: '/ai-assistant' },
   ];
   constructor(private router:Router){
@@ -30,5 +29,8 @@ export class Shell {
   }
   goToProfile(){
     this.router.navigate(['/profile']);
+  }
+  goToNotifications(){
+    this.router.navigate(['/notifications']);
   }
 }

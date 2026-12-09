@@ -32,7 +32,6 @@ export class Register {
 
   register() {
 
-    // First Name validation
     if (!this.firstName.trim()) {
       this.snackBar.open('Please enter your first name', 'Close', { duration: 3000 });
       return;
@@ -43,7 +42,6 @@ export class Register {
       return;
     }
 
-    // Last Name validation
     if (!this.lastName.trim()) {
       this.snackBar.open('Please enter your last name', 'Close', { duration: 3000 });
       return;
@@ -54,7 +52,6 @@ export class Register {
       return;
     }
 
-    // Email validation
     if (!this.email.trim()) {
       this.snackBar.open('Please enter your email', 'Close', { duration: 3000 });
       return;
@@ -65,13 +62,11 @@ export class Register {
       return;
     }
 
-    // Phone validation
     if (!/^[0-9]{10}$/.test(this.phone)) {
       this.snackBar.open('Phone number must contain exactly 10 digits', 'Close', { duration: 3000 });
       return;
     }
 
-    // Password validation
     if (this.password.length < 8) {
       this.snackBar.open('Password must contain at least 8 characters', 'Close', { duration: 3000 });
       return;
@@ -85,7 +80,6 @@ export class Register {
       return;
     }
 
-    // Confirm Password validation
     if (this.password !== this.confirmPassword) {
       this.snackBar.open('Passwords do not match', 'Close', {
         duration: 3000,
@@ -94,7 +88,6 @@ export class Register {
       return;
     }
 
-    // Terms validation
     if (!this.acceptTerms) {
       this.snackBar.open('Please accept the Terms and Conditions', 'Close', {
         duration: 3000,
@@ -103,7 +96,6 @@ export class Register {
       return;
     }
 
-    // Static registration success
     console.log('Registration Details:', {
       firstName: this.firstName,
       lastName: this.lastName,

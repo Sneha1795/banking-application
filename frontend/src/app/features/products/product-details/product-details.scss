@@ -86,3 +86,19 @@ button {
   padding: 24px;
   color: #64748b;
 }
+
+.apply-button {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 12px 28px;
+  border-radius: 8px;
+  background: #1a4fb3;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: #153e91;
+  }
+}

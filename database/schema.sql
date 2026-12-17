@@ -1,4 +1,14 @@
+-- ============================================================
+-- Banking Application - SQL Server Database Schema
+-- ============================================================
+-- Run this script in SQL Server Management Studio (SSMS) or Azure Data Studio.
+-- To create a fresh database first, uncomment the lines below:
+-- CREATE DATABASE BankingAppDB;
+-- GO
+-- USE BankingAppDB;
+-- GO
 
+-- 1. Users
 CREATE TABLE Users (
     UserId INT IDENTITY(1,1) PRIMARY KEY,
     Email NVARCHAR(150) NOT NULL UNIQUE,
@@ -12,6 +22,7 @@ CREATE TABLE Users (
 );
 GO
 
+-- 2. CustomerProfiles (1-to-1 with Users)
 CREATE TABLE CustomerProfiles (
     ProfileId INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL UNIQUE,
@@ -29,6 +40,7 @@ CREATE TABLE CustomerProfiles (
 );
 GO
 
+-- 3. BankingProducts
 CREATE TABLE BankingProducts (
     ProductId INT IDENTITY(1,1) PRIMARY KEY,
     ProductCode NVARCHAR(50) NOT NULL UNIQUE,
@@ -42,6 +54,7 @@ CREATE TABLE BankingProducts (
 );
 GO
 
+-- 4. Applications
 CREATE TABLE Applications (
     ApplicationId INT IDENTITY(1,1) PRIMARY KEY,
     ApplicationNumber NVARCHAR(20) NOT NULL UNIQUE,
@@ -66,6 +79,7 @@ CREATE TABLE Applications (
 );
 GO
 
+-- 5. KYCDocuments
 CREATE TABLE KYCDocuments (
     DocumentId INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL,
@@ -88,6 +102,7 @@ CREATE TABLE KYCDocuments (
 );
 GO
 
+-- 6. Notifications
 CREATE TABLE Notifications (
     NotificationId INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL,
@@ -105,6 +120,7 @@ CREATE TABLE Notifications (
 );
 GO
 
+-- 7. SupportTickets
 CREATE TABLE SupportTickets (
     TicketId INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL,
@@ -127,6 +143,7 @@ CREATE TABLE SupportTickets (
 );
 GO
 
+-- 8. AIResponses
 CREATE TABLE AIResponses (
     AIResponseId INT IDENTITY(1,1) PRIMARY KEY,
     TicketId INT NOT NULL,
@@ -143,7 +160,9 @@ CREATE TABLE AIResponses (
 );
 GO
 
----sample products---
+-- ============================================================
+-- Seed Data: BankingProducts (matches frontend mock products)
+-- ============================================================
 IF NOT EXISTS (SELECT 1 FROM BankingProducts WHERE ProductCode = 'savings')
 INSERT INTO BankingProducts (ProductCode, Name, Category, Description, Icon, FeaturesJson)
 VALUES (

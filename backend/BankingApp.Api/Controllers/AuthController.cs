@@ -1,9 +1,13 @@
 using BankingApp.Api.Data;
 using BankingApp.Api.DTOs;
 using BankingApp.Api.Models;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace BankingApp.Api.Controllers;
 
@@ -19,7 +23,15 @@ public class AuthController : ControllerBase
         _db = db;
     }
 
+    [HttpGet("csrf-token")]
+    public IActionResult GetCsrfToken([FromServices] IAntiforgery antiforgery)
+    {
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        return Ok(new { requestToken = tokens.RequestToken });
+    }
+
     [HttpPost("register")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
@@ -49,6 +61,7 @@ public class AuthController : ControllerBase
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
+        await SignInUserAsync(user);
 
         return CreatedAtAction(nameof(Register), new AuthResponse
         {
@@ -63,6 +76,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
@@ -82,6 +96,8 @@ public class AuthController : ControllerBase
             return Unauthorized(new { message = "Invalid email or password." });
         }
 
+        await SignInUserAsync(user);
+
         return Ok(new AuthResponse
         {
             UserId = user.UserId,
@@ -92,5 +108,30 @@ public class AuthController : ControllerBase
             Role = user.Role,
             Message = "Login successful."
         });
+    }
+
+    [HttpPost("logout")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return NoContent();
+    }
+
+    private async Task SignInUserAsync(User user)
+    {
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+            new Claim(ClaimTypes.Name, user.Email),
+            new Claim(ClaimTypes.Role, user.Role),
+        };
+        var identity = new ClaimsIdentity(
+            claims,
+            CookieAuthenticationDefaults.AuthenticationScheme);
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity));
     }
 }

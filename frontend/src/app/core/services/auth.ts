@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, switchMap, tap } from 'rxjs';
 
 export interface RegisterRequest {
   firstName: string;
@@ -25,23 +25,42 @@ export interface AuthResponse {
   message: string;
 }
 
+export interface CustomerProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  dateOfBirth: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  pincode: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:5092/api/auth';
+  private readonly apiUrl = 'http://localhost:5092/api';
+  private readonly authUrl = `${this.apiUrl}/auth`;
   private readonly userIdStorageKey = 'banking_user_id';
 
   constructor(private http: HttpClient) {}
 
   register(request: RegisterRequest): Observable<AuthResponse> {
-    return this.http
-      .post<AuthResponse>(`${this.apiUrl}/register`, request)
-      .pipe(tap((response) => this.saveUserId(response.userId)));
+    return this.postWithCsrfToken<AuthResponse>('/auth/register', request).pipe(
+      tap((response) => this.saveUserId(response.userId)),
+    );
   }
 
   login(request: LoginRequest): Observable<AuthResponse> {
-    return this.http
-      .post<AuthResponse>(`${this.apiUrl}/login`, request)
-      .pipe(tap((response) => this.saveUserId(response.userId)));
+    return this.postWithCsrfToken<AuthResponse>('/auth/login', request).pipe(
+      tap((response) => this.saveUserId(response.userId)),
+    );
+  }
+
+  logout(): Observable<void> {
+    return this.postWithCsrfToken<void>('/auth/logout', {}).pipe(
+      tap(() => this.clearSession()),
+    );
   }
 
   getUserId(): number | null {
@@ -58,9 +77,43 @@ export class AuthService {
     sessionStorage.removeItem(this.userIdStorageKey);
   }
 
+  getProfile(): Observable<CustomerProfile> {
+    return this.http.get<CustomerProfile>(`${this.apiUrl}/profile`, {
+      withCredentials: true,
+    });
+  }
+
+  updateProfile(profile: CustomerProfile): Observable<CustomerProfile> {
+    return this.sendWithCsrfToken<CustomerProfile>('/profile', profile, 'PUT');
+  }
+
   private saveUserId(userId: number): void {
     if (Number.isInteger(userId) && userId > 0) {
       sessionStorage.setItem(this.userIdStorageKey, String(userId));
     }
+  }
+
+  private postWithCsrfToken<T>(path: string, body: object): Observable<T> {
+    return this.sendWithCsrfToken<T>(path, body, 'POST');
+  }
+
+  private sendWithCsrfToken<T>(
+    path: string,
+    body: object,
+    method: 'POST' | 'PUT',
+  ): Observable<T> {
+    return this.http
+      .get<{ requestToken: string }>(`${this.authUrl}/csrf-token`, {
+        withCredentials: true,
+      })
+      .pipe(
+        switchMap(({ requestToken }) =>
+          this.http.request<T>(method, `${this.apiUrl}${path}`, {
+            withCredentials: true,
+            body,
+            headers: new HttpHeaders({ 'X-XSRF-TOKEN': requestToken }),
+          }),
+        ),
+      );
   }
 }

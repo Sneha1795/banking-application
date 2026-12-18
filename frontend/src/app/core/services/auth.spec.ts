@@ -7,6 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   AuthResponse,
   AuthService,
+  CustomerProfile,
   LoginRequest,
   RegisterRequest,
 } from './auth';
@@ -23,6 +24,15 @@ describe('AuthService', () => {
     service = TestBed.inject(AuthService);
     httpTestingController = TestBed.inject(HttpTestingController);
   });
+
+  function flushCsrfToken(): void {
+    const request = httpTestingController.expectOne(
+      'http://localhost:5092/api/auth/csrf-token',
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ requestToken: 'test-request-token' });
+  }
 
   afterEach(() => {
     httpTestingController.verify();
@@ -51,10 +61,14 @@ describe('AuthService', () => {
       response = result;
     });
 
+    flushCsrfToken();
+
     const request = httpTestingController.expectOne(
       'http://localhost:5092/api/auth/register',
     );
     expect(request.request.method).toBe('POST');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.headers.get('X-XSRF-TOKEN')).toBe('test-request-token');
     expect(request.request.body).toEqual(requestBody);
 
     request.flush(responseBody);
@@ -82,14 +96,100 @@ describe('AuthService', () => {
       response = result;
     });
 
+    flushCsrfToken();
+
     const request = httpTestingController.expectOne(
       'http://localhost:5092/api/auth/login',
     );
     expect(request.request.method).toBe('POST');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.headers.get('X-XSRF-TOKEN')).toBe('test-request-token');
     expect(request.request.body).toEqual(requestBody);
 
     request.flush(responseBody);
 
     expect(response).toEqual(responseBody);
+  });
+
+  it('loads the signed-in customer profile with the authentication cookie', () => {
+    const profile: CustomerProfile = {
+      firstName: 'Alex',
+      lastName: 'Smith',
+      email: 'alex@example.com',
+      phone: '1234567890',
+      dateOfBirth: '1990-01-02',
+      address: null,
+      city: null,
+      state: null,
+      pincode: null,
+    };
+    let response: CustomerProfile | undefined;
+
+    service.getProfile().subscribe((result) => {
+      response = result;
+    });
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5092/api/profile',
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush(profile);
+
+    expect(response).toEqual(profile);
+  });
+
+  it('saves profile changes with a CSRF token and authentication cookie', () => {
+    const profile: CustomerProfile = {
+      firstName: 'Alex',
+      lastName: 'Smith',
+      email: 'alex@example.com',
+      phone: '1234567890',
+      dateOfBirth: '1990-01-02',
+      address: '10 Main Street',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      pincode: '500001',
+    };
+    let response: CustomerProfile | undefined;
+
+    service.updateProfile(profile).subscribe((result) => {
+      response = result;
+    });
+
+    flushCsrfToken();
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5092/api/profile',
+    );
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.headers.get('X-XSRF-TOKEN')).toBe('test-request-token');
+    expect(request.request.body).toEqual(profile);
+    request.flush(profile);
+
+    expect(response).toEqual(profile);
+  });
+
+  it('logs out and clears the saved user id', () => {
+    sessionStorage.setItem('banking_user_id', '1');
+    let completed = false;
+
+    service.logout().subscribe(() => {
+      completed = true;
+    });
+
+    flushCsrfToken();
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5092/api/auth/logout',
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.headers.get('X-XSRF-TOKEN')).toBe('test-request-token');
+    request.flush(null);
+
+    expect(completed).toBe(true);
+    expect(sessionStorage.getItem('banking_user_id')).toBeNull();
   });
 });

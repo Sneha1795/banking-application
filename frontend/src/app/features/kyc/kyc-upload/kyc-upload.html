@@ -4,11 +4,27 @@
     Upload the documents required to verify your identity.
   </p>
 
+  @if (errorMessage) {
+    <div class="feedback-banner error" role="alert">
+      {{ errorMessage }}
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="feedback-banner success" role="status">
+      {{ successMessage }}
+    </div>
+  }
+
   <div class="upload-card">
     <h2>Upload a Document</h2>
 
     <label for="documentType">Document Type</label>
-    <select id="documentType" [(ngModel)]="selectedType">
+    <select
+      id="documentType"
+      [(ngModel)]="selectedType"
+      [disabled]="isUploading || userId === null"
+    >
       <option value="">Select document type</option>
 
       @for (type of documentTypes; track type) {
@@ -22,27 +38,57 @@
       type="file"
       accept=".pdf,.jpg,.jpeg,.png"
       (change)="onFileSelected($event)"
-      [disabled]="!selectedType"
+      [disabled]="!selectedType || isUploading || userId === null"
     />
 
-    <p class="hint">Accepted formats: PDF, JPG, PNG. Maximum size: 5 MB.</p>
+    @if (isUploading) {
+      <p class="loading-message">Uploading document...</p>
+    } @else {
+      <p class="hint">Accepted formats: PDF, JPG, PNG. Maximum size: 5 MB.</p>
+    }
   </div>
 
   <div class="documents-card">
     <h2>Your Documents</h2>
 
-    @if (documents.length === 0) {
-      <p class="empty-message">No documents selected yet.</p>
+    @if (isLoading) {
+      <p class="loading-message">Loading your KYC documents...</p>
+    } @else if (documents.length === 0) {
+      <p class="empty-message">No documents uploaded yet.</p>
     } @else {
       <div class="document-list">
-        @for (doc of documents; track doc.type) {
+        @for (doc of documents; track doc.documentId) {
           <div class="document-item">
-            <div>
-              <h3>{{ doc.type }}</h3>
-              <p>{{ doc.fileName }}</p>
+            <div class="document-info">
+              <h3>{{ doc.documentType }}</h3>
+              <p>{{ doc.fileName }} &middot; {{ formatFileSize(doc.fileSizeBytes) }}</p>
+              <p class="meta">Uploaded: {{ doc.uploadedAt | date: 'medium' }}</p>
+              @if (doc.rejectionReason) {
+                <p class="rejection-reason">Reason: {{ doc.rejectionReason }}</p>
+              }
             </div>
 
-            <span class="status">{{ doc.status }}</span>
+            <div class="document-actions">
+              <span class="status" [ngClass]="getStatusClass(doc.status)">
+                {{ doc.status }}
+              </span>
+              <button
+                type="button"
+                class="action-btn"
+                (click)="viewDocument(doc)"
+                [disabled]="activeDocumentId === doc.documentId"
+              >
+                {{ activeDocumentId === doc.documentId ? 'Opening...' : 'View' }}
+              </button>
+              <button
+                type="button"
+                class="action-btn secondary"
+                (click)="downloadDocument(doc)"
+                [disabled]="activeDocumentId === doc.documentId"
+              >
+                Download
+              </button>
+            </div>
           </div>
         }
       </div>

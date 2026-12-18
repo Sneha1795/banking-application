@@ -48,8 +48,9 @@
 
       <button
         type="submit"
-        class="login-btn">
-        Login
+        class="login-btn"
+        [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Logging in...' : 'Login' }}
       </button>
 
     </form>

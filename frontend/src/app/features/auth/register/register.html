@@ -99,8 +99,9 @@
 
       <button
         type="submit"
-        class="register-btn">
-        Register
+        class="register-btn"
+        [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Creating account...' : 'Register' }}
       </button>
 
     </form>

@@ -76,6 +76,10 @@ export class Profile {
     this.router.navigate(['/dashboard']);
   }
 
+  logout() {
+    this.router.navigate(['/']);
+  }
+
   private showMessage(message: string) {
     this.snackBar.open(message, 'Close', {
       duration: 3000,

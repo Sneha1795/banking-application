@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AuthService } from '../../../core/services/auth';
 
 @Component({
   selector: 'app-register',
@@ -15,7 +17,8 @@ export class Register {
 
   constructor(
     private router: Router,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private authService: AuthService
   ) {}
 
   firstName = '';
@@ -25,6 +28,7 @@ export class Register {
   password = '';
   confirmPassword = '';
   acceptTerms = false;
+  isSubmitting = false;
 
   goToLogin() {
     this.router.navigate(['/login']);
@@ -96,18 +100,48 @@ export class Register {
       return;
     }
 
-    console.log('Registration Details:', {
-      firstName: this.firstName,
-      lastName: this.lastName,
-      email: this.email,
-      phone: this.phone
+    this.isSubmitting = true;
+    this.authService.register({
+      firstName: this.firstName.trim(),
+      lastName: this.lastName.trim(),
+      email: this.email.trim(),
+      phone: this.phone.trim(),
+      password: this.password,
+    }).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.snackBar.open('Registration Successful!', 'Close', {
+          duration: 3000
+        });
+        this.router.navigate(['/dashboard']);
+      },
+      error: (error: unknown) => {
+        this.isSubmitting = false;
+        this.snackBar.open(this.getRegistrationErrorMessage(error), 'Close', {
+          duration: 5000,
+          panelClass: ['error-snackbar']
+        });
+      }
     });
+  }
 
-    this.snackBar.open('Registration Successful!', 'Close', {
-      duration: 3000
-    });
+  private getRegistrationErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'Unable to connect to the server. Please try again.';
+      }
 
-    this.router.navigate(['/dashboard']);
+      const body: unknown = error.error;
+      if (
+        typeof body === 'object' &&
+        body !== null &&
+        'message' in body &&
+        typeof body.message === 'string'
+      ) {
+        return body.message;
+      }
+    }
 
+    return 'Registration failed. Please try again.';
   }
 }

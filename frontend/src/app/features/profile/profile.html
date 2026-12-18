@@ -9,9 +9,15 @@
         <p>View and manage your personal information</p>
       </div>
 
-      <button class="back-btn" type="button" (click)="goToDashboard()">
-        Back to Dashboard
-      </button>
+      <div class="header-actions">
+        <button class="back-btn" type="button" (click)="goToDashboard()">
+          Back to Dashboard
+        </button>
+
+        <button class="logout-btn" type="button" (click)="logout()">
+          Log Out
+        </button>
+      </div>
     </div>
 
     <div class="profile-avatar">

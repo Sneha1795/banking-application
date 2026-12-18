@@ -51,6 +51,25 @@
   }
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logout-btn {
+  background: #ffffff;
+  border: 1px solid #b3261e;
+  color: #b3261e;
+  padding: 10px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background: #fff5f5;
+  }
+}
+
 .profile-avatar {
   display: flex;
   align-items: center;

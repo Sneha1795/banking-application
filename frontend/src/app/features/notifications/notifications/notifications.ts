@@ -1,85 +1,183 @@
-import { Component } from '@angular/core';
-
-interface Notification {
-  id: number;
-  title: string;
-  message: string;
-  date: string;
-  read: boolean;
-  type: string;
-}
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { AuthService } from '../../../core/services/auth';
+import {
+  NotificationItem,
+  NotificationsService,
+} from '../../../core/services/notifications';
 
 @Component({
   selector: 'app-notifications',
-  imports: [],
+  imports: [DatePipe],
   templateUrl: './notifications.html',
   styleUrl: './notifications.scss',
 })
-export class Notifications {
+export class Notifications implements OnInit {
   activeFilter: 'All' | 'Read' | 'Unread' = 'All';
 
-  notifications: Notification[] = [
-    {
-      id: 1,
-      title: 'Application Submitted',
-      message: 'Your Personal Loan application has been submitted successfully.',
-      date: '08 Dec 2026',
-      read: false,
-      type: 'Application',
-    },
-    {
-      id: 2,
-      title: 'KYC Verification Pending',
-      message: 'Please complete your KYC document submission.',
-      date: '07 Dec 2026',
-      read: false,
-      type: 'KYC',
-    },
-    {
-      id: 3,
-      title: 'Application Approved',
-      message: 'Your Credit Card application has been approved.',
-      date: '06 Dec 2026',
-      read: true,
-      type: 'Application',
-    },
-    {
-      id: 4,
-      title: 'Welcome to MyBank',
-      message: 'Thank you for joining MyBank. Explore our banking services.',
-      date: '05 Dec 2026',
-      read: true,
-      type: 'General',
-    },
-  ];
+  notifications: NotificationItem[] = [];
+  userId: number | null = null;
 
-  get filteredNotifications(): Notification[] {
+  isLoading = false;
+  markingNotificationId: number | null = null;
+  isMarkingAll = false;
+  errorMessage = '';
+
+  constructor(
+    private authService: AuthService,
+    private notificationsService: NotificationsService,
+    private cdr: ChangeDetectorRef,
+  ) {}
+
+  ngOnInit(): void {
+    this.userId = this.authService.getUserId();
+
+    if (this.userId === null) {
+      this.errorMessage = 'Please log in to view your notifications.';
+      return;
+    }
+
+    this.loadNotifications(this.userId);
+  }
+
+  get filteredNotifications(): NotificationItem[] {
     if (this.activeFilter === 'Read') {
-      return this.notifications.filter((notification) => notification.read);
+      return this.notifications.filter((notification) => notification.isRead);
     }
 
     if (this.activeFilter === 'Unread') {
-      return this.notifications.filter((notification) => !notification.read);
+      return this.notifications.filter((notification) => !notification.isRead);
     }
 
     return this.notifications;
   }
 
   get unreadCount(): number {
-    return this.notifications.filter((notification) => !notification.read).length;
+    return this.notifications.filter((notification) => !notification.isRead).length;
   }
 
   setFilter(filter: 'All' | 'Read' | 'Unread'): void {
     this.activeFilter = filter;
   }
 
-  markAsRead(notification: Notification): void {
-    notification.read = true;
+  markAsRead(notification: NotificationItem): void {
+    if (
+      notification.isRead ||
+      this.userId === null ||
+      this.markingNotificationId !== null ||
+      this.isMarkingAll
+    ) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.markingNotificationId = notification.notificationId;
+
+    this.notificationsService
+      .markAsRead(this.userId, notification.notificationId)
+      .subscribe({
+        next: () => {
+          this.notifications = this.notifications.map((item) =>
+            item.notificationId === notification.notificationId
+              ? { ...item, isRead: true }
+              : item,
+          );
+          this.markingNotificationId = null;
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.markingNotificationId = null;
+          this.errorMessage = this.extractErrorMessage(
+            error,
+            'Failed to mark notification as read.',
+          );
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   markAllAsRead(): void {
-    this.notifications.forEach((notification) => {
-      notification.read = true;
+    if (
+      this.userId === null ||
+      this.unreadCount === 0 ||
+      this.markingNotificationId !== null ||
+      this.isMarkingAll
+    ) {
+      return;
+    }
+
+    const userId = this.userId;
+    const unreadNotifications = this.notifications.filter(
+      (notification) => !notification.isRead,
+    );
+
+    this.errorMessage = '';
+    this.isMarkingAll = true;
+
+    forkJoin(
+      unreadNotifications.map((notification) =>
+        this.notificationsService.markAsRead(userId, notification.notificationId),
+      ),
+    ).subscribe({
+      next: () => {
+        this.notifications = this.notifications.map((notification) => ({
+          ...notification,
+          isRead: true,
+        }));
+        this.isMarkingAll = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        this.isMarkingAll = false;
+        this.errorMessage = this.extractErrorMessage(
+          error,
+          'Failed to mark all notifications as read.',
+        );
+        this.cdr.detectChanges();
+      },
     });
+  }
+
+  private loadNotifications(userId: number): void {
+    this.errorMessage = '';
+    this.isLoading = true;
+
+    this.notificationsService.getUserNotifications(userId).subscribe({
+      next: (notifications) => {
+        this.notifications = notifications;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        this.isLoading = false;
+        this.errorMessage = this.extractErrorMessage(
+          error,
+          'Failed to load notifications.',
+        );
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private extractErrorMessage(error: unknown, fallbackMessage: string): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) {
+        return 'Unable to connect to the server. Please try again.';
+      }
+
+      const body: unknown = error.error;
+      if (
+        typeof body === 'object' &&
+        body !== null &&
+        'message' in body &&
+        typeof body.message === 'string'
+      ) {
+        return body.message;
+      }
+    }
+
+    return fallbackMessage;
   }
 }

@@ -9,11 +9,17 @@
       class="mark-all-button"
       type="button"
       (click)="markAllAsRead()"
-      [disabled]="unreadCount === 0"
+      [disabled]="isLoading || isMarkingAll || markingNotificationId !== null || unreadCount === 0"
     >
-      Mark all as read
+      {{ isMarkingAll ? 'Marking all...' : 'Mark all as read' }}
     </button>
   </div>
+
+  @if (errorMessage) {
+    <div class="error-banner" role="alert">
+      {{ errorMessage }}
+    </div>
+  }
 
   <div class="notification-summary">
     <span>{{ unreadCount }} unread notifications</span>
@@ -46,41 +52,53 @@
   </div>
 
   <div class="notification-list">
-    @for (notification of filteredNotifications; track notification.id) {
-      <div class="notification-card" [class.unread]="!notification.read">
-        <div class="notification-content">
-          <div class="notification-heading">
-            <h2>{{ notification.title }}</h2>
-            @if (!notification.read) {
-              <span class="unread-dot"></span>
-            }
-          </div>
-
-          <p>{{ notification.message }}</p>
-
-          <div class="notification-meta">
-            <span>{{ notification.type }}</span>
-            <span>{{ notification.date }}</span>
-          </div>
-        </div>
-
-        @if (!notification.read) {
-          <button
-            type="button"
-            class="mark-read-button"
-            (click)="markAsRead(notification)"
-          >
-            Mark as read
-          </button>
-        } @else {
-          <span class="read-label">Read</span>
-        }
-      </div>
-    } @empty {
+    @if (isLoading) {
       <div class="empty-state">
-        <h2>No notifications found</h2>
-        <p>There are no notifications in this category.</p>
+        <h2>Loading notifications...</h2>
+        <p>Please wait while we fetch your latest updates.</p>
       </div>
+    } @else {
+      @for (notification of filteredNotifications; track notification.notificationId) {
+        <div class="notification-card" [class.unread]="!notification.isRead">
+          <div class="notification-content">
+            <div class="notification-heading">
+              <h2>{{ notification.title }}</h2>
+              @if (!notification.isRead) {
+                <span class="unread-dot"></span>
+              }
+            </div>
+
+            <p>{{ notification.message }}</p>
+
+            <div class="notification-meta">
+              <span>{{ notification.type }}</span>
+              <span>{{ notification.createdAt | date: 'dd MMM yyyy' }}</span>
+            </div>
+          </div>
+
+          @if (!notification.isRead) {
+            <button
+              type="button"
+              class="mark-read-button"
+              (click)="markAsRead(notification)"
+              [disabled]="markingNotificationId === notification.notificationId || isMarkingAll"
+            >
+              {{
+                markingNotificationId === notification.notificationId
+                  ? 'Marking...'
+                  : 'Mark as read'
+              }}
+            </button>
+          } @else {
+            <span class="read-label">Read</span>
+          }
+        </div>
+      } @empty {
+        <div class="empty-state">
+          <h2>No notifications found</h2>
+          <p>There are no notifications in this category.</p>
+        </div>
+      }
     }
   </div>
 </div>

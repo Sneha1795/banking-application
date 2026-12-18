@@ -22,3 +22,6 @@ obj/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Uploaded KYC documents
+backend/BankingApp.Api/Uploads/

@@ -1,6 +1,7 @@
 using BankingApp.Api.Data;
 using BankingApp.Api.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using DotNetEnv;
@@ -86,7 +87,19 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Render terminates HTTPS at its proxy and forwards plain HTTP to the app.
+// Trust X-Forwarded-Proto so ASP.NET Core knows the original request was HTTPS.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
+
+// Must be the first middleware in the pipeline.
+app.UseForwardedHeaders();
 
 await DatabaseSeeder.SeedDefaultAgentAsync(app.Services, app.Configuration, app.Logger);
 

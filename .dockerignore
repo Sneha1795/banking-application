@@ -1,0 +1,10 @@
+.git
+**/.env
+**/.env.*
+**/bin/
+**/obj/
+**/Uploads/
+**/uploads/
+**/node_modules/
+**/dist/
+**/TestResults/

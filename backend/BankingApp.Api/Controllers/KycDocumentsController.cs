@@ -159,6 +159,58 @@ public class KycDocumentsController : ControllerBase
         }
     }
 
+    // GET: api/KycDocuments
+    // Retrieve all or filtered KYC documents for support agents
+    [HttpGet]
+    [Authorize(Roles = "SupportAgent")]
+    public async Task<IActionResult> GetAllDocuments([FromQuery] string? status = null)
+    {
+        var query = _db.KYCDocuments.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var allowedStatuses = new[] { "Pending", "Verified", "Rejected" };
+            var normalizedStatus = allowedStatuses.FirstOrDefault(
+                s => s.Equals(status.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (normalizedStatus is null)
+            {
+                return BadRequest(new
+                {
+                    message = "Status must be Pending, Verified, or Rejected."
+                });
+            }
+
+            query = query.Where(d => d.Status == normalizedStatus);
+        }
+
+        var documents = await query
+            .OrderByDescending(d => d.UploadedAt)
+            .Select(d => new
+            {
+                d.DocumentId,
+                d.UserId,
+                CustomerName = d.User.Profile != null
+                    ? (d.User.Profile.FirstName + " " + d.User.Profile.LastName).Trim()
+                    : string.Empty,
+                CustomerEmail = d.User.Email,
+                d.ApplicationId,
+                ApplicationNumber = d.Application != null ? d.Application.ApplicationNumber : null,
+                d.DocumentType,
+                d.FileName,
+                d.FileUrl,
+                d.ContentType,
+                d.FileSizeBytes,
+                d.Status,
+                d.RejectionReason,
+                d.UploadedAt,
+                d.VerifiedAt
+            })
+            .ToListAsync();
+
+        return Ok(documents);
+    }
+
     // GET: api/KycDocuments/user/{userId}
     // Retrieve all KYC documents uploaded by a customer
     [HttpGet("user/{userId}")]

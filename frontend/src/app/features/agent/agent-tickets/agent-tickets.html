@@ -1,0 +1,335 @@
+<div class="agent-tickets-page">
+  <div class="page-header">
+    <div>
+      <h1>Support Ticket Queue</h1>
+      <p class="subtitle">
+        Review customer tickets, update status, and use the AI Assistant powered by Groq.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn secondary"
+      (click)="loadTickets()"
+      [disabled]="isLoadingList"
+    >
+      Refresh
+    </button>
+  </div>
+
+  <div class="filter-row">
+    <label>
+      Status
+      <select [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()">
+        <option value="">All Statuses</option>
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ status }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Priority
+      <select [(ngModel)]="priorityFilter" (ngModelChange)="onFilterChange()">
+        <option value="">All Priorities</option>
+        @for (priority of priorities; track priority) {
+          <option [value]="priority">{{ priority }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (successMessage) {
+    <div class="feedback-banner success" role="status">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="feedback-banner error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <div class="tickets-layout">
+    <section class="queue-card">
+      <h2>Tickets ({{ tickets.length }})</h2>
+
+      @if (isLoadingList) {
+        <p class="muted">Loading tickets...</p>
+      } @else if (tickets.length === 0) {
+        <p class="muted">No support tickets match the selected filters.</p>
+      } @else {
+        <div class="ticket-queue">
+          @for (ticket of tickets; track ticket.ticketId) {
+            <button
+              type="button"
+              class="queue-item"
+              [class.selected]="selectedTicket?.ticketId === ticket.ticketId"
+              (click)="selectTicket(ticket)"
+            >
+              <div class="queue-item-top">
+                <span class="ticket-id">#{{ ticket.ticketId }}</span>
+                <div class="badges">
+                  <span class="badge" [ngClass]="getStatusClass(ticket.status)">
+                    {{ ticket.status }}
+                  </span>
+                  <span class="badge" [ngClass]="getPriorityClass(ticket.priority)">
+                    {{ ticket.priority }}
+                  </span>
+                </div>
+              </div>
+              <h3>{{ ticket.subject }}</h3>
+              <p class="queue-meta">
+                {{ ticket.customerName || ticket.customerEmail }}
+                @if (ticket.applicationNumber) {
+                  &middot; {{ ticket.applicationNumber }}
+                }
+              </p>
+              <p class="queue-meta">
+                {{ ticket.assignedAgentEmail || 'Unassigned' }} &middot;
+                {{ ticket.createdAt | date: 'short' }}
+              </p>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="detail-card">
+      @if (isLoadingDetail) {
+        <p class="muted">Loading ticket details...</p>
+      } @else if (!selectedTicket) {
+        <div class="empty-detail">
+          <h2>Select a ticket</h2>
+          <p class="muted">
+            Choose a ticket from the queue to update its status or run AI assistance.
+          </p>
+        </div>
+      } @else {
+        <div class="detail-header">
+          <div>
+            <span class="ticket-id">Ticket #{{ selectedTicket.ticketId }}</span>
+            <h2>{{ selectedTicket.subject }}</h2>
+            <p class="customer-meta">
+              <strong>{{ selectedTicket.customerName || 'Customer' }}</strong>
+              <span>{{ selectedTicket.customerEmail }}</span>
+              @if (selectedTicket.applicationNumber) {
+                <span class="app-tag">{{ selectedTicket.applicationNumber }}</span>
+              }
+            </p>
+          </div>
+          <div class="badges">
+            <span class="badge" [ngClass]="getStatusClass(selectedTicket.status)">
+              {{ selectedTicket.status }}
+            </span>
+            <span class="badge" [ngClass]="getPriorityClass(selectedTicket.priority)">
+              {{ selectedTicket.priority }}
+            </span>
+          </div>
+        </div>
+
+        <p class="ticket-description">{{ selectedTicket.description }}</p>
+
+        <div class="controls-card">
+          <div class="control-group">
+            <label for="ticket-status">Status</label>
+            <select id="ticket-status" [(ngModel)]="editStatus">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="ticket-priority">Priority</label>
+            <select id="ticket-priority" [(ngModel)]="editPriority">
+              @for (priority of priorities; track priority) {
+                <option [value]="priority">{{ priority }}</option>
+              }
+            </select>
+          </div>
+
+          <button
+            type="button"
+            class="btn primary"
+            (click)="updateTicket()"
+            [disabled]="isUpdatingTicket"
+          >
+            {{ isUpdatingTicket ? 'Saving...' : 'Update Status' }}
+          </button>
+
+          <button
+            type="button"
+            class="btn secondary"
+            (click)="assignToMe()"
+            [disabled]="isAssigningTicket || currentAgentId === null"
+          >
+            {{
+              selectedTicket.assignedAgentId === currentAgentId
+                ? 'Assigned to Me'
+                : 'Assign to Me'
+            }}
+          </button>
+        </div>
+
+        <div class="ai-panel">
+          <div class="ai-panel-header">
+            <div>
+              <h3>AI Assistant</h3>
+              @if (aiModelUsed) {
+                <p class="ai-meta">
+                  Model: {{ aiModelUsed }}
+                  @if (aiGeneratedAt) {
+                    &middot; {{ aiGeneratedAt | date: 'short' }}
+                  }
+                </p>
+              }
+            </div>
+
+            <div class="ai-header-actions">
+              <select
+                aria-label="Response tone"
+                [(ngModel)]="selectedTone"
+                [disabled]="aiBusyAction !== null"
+              >
+                @for (tone of responseTones; track tone) {
+                  <option [value]="tone">{{ tone }}</option>
+                }
+              </select>
+              <button
+                type="button"
+                class="btn primary"
+                (click)="runFullAnalysis()"
+                [disabled]="aiBusyAction !== null"
+              >
+                {{
+                  aiBusyAction === 'analyze'
+                    ? 'Analyzing...'
+                    : 'Run Full Analysis'
+                }}
+              </button>
+            </div>
+          </div>
+
+          <div class="ai-quick-actions">
+            <button
+              type="button"
+              class="btn chip"
+              (click)="runSummarize()"
+              [disabled]="aiBusyAction !== null"
+            >
+              {{ aiBusyAction === 'summarize' ? 'Summarizing...' : 'Summarize' }}
+            </button>
+            <button
+              type="button"
+              class="btn chip"
+              (click)="runSuggestResponse()"
+              [disabled]="aiBusyAction !== null"
+            >
+              {{
+                aiBusyAction === 'suggested-response'
+                  ? 'Drafting...'
+                  : 'Suggested Response'
+              }}
+            </button>
+            <button
+              type="button"
+              class="btn chip"
+              (click)="runSentiment()"
+              [disabled]="aiBusyAction !== null"
+            >
+              {{ aiBusyAction === 'sentiment' ? 'Checking...' : 'Sentiment' }}
+            </button>
+            <button
+              type="button"
+              class="btn chip"
+              (click)="runNextBestActions()"
+              [disabled]="aiBusyAction !== null"
+            >
+              {{
+                aiBusyAction === 'next-best-actions'
+                  ? 'Recommending...'
+                  : 'Next-Best Actions'
+              }}
+            </button>
+          </div>
+
+          @if (aiErrorMessage) {
+            <div class="feedback-banner error" role="alert">
+              {{ aiErrorMessage }}
+            </div>
+          }
+
+          @if (!hasAiOutput && aiBusyAction === null) {
+            <p class="muted">
+              Run full analysis or trigger an individual AI action to generate insights for this ticket.
+            </p>
+          }
+
+          @if (aiSummary) {
+            <div class="ai-section">
+              <h4>Summary</h4>
+              <p>{{ aiSummary }}</p>
+            </div>
+          }
+
+          @if (aiSentiment) {
+            <div class="ai-section">
+              <h4>Sentiment</h4>
+              <div class="sentiment-row">
+                <span class="badge" [ngClass]="getSentimentClass(aiSentiment)">
+                  {{ aiSentiment }}
+                </span>
+                @if (aiSentimentScore !== null) {
+                  <span class="sentiment-score">
+                    Score: {{ aiSentimentScore | number: '1.2-2' }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+
+          @if (aiSuggestedResponse) {
+            <div class="ai-section">
+              <div class="section-top">
+                <h4>Suggested Response</h4>
+                <button
+                  type="button"
+                  class="btn link"
+                  (click)="copySuggestedResponse()"
+                >
+                  {{ copiedResponse ? 'Copied' : 'Copy' }}
+                </button>
+              </div>
+              <p class="suggested-reply">{{ aiSuggestedResponse }}</p>
+            </div>
+          }
+
+          @if (aiNextBestActions.length > 0) {
+            <div class="ai-section">
+              <h4>Next-Best Actions</h4>
+              <ul class="actions-list">
+                @for (action of aiNextBestActions; track action.title) {
+                  <li class="action-item">
+                    <div class="action-top">
+                      <strong>{{ action.title }}</strong>
+                      <div class="badges">
+                        @if (action.actionType) {
+                          <span class="badge action-type">{{ action.actionType }}</span>
+                        }
+                        @if (action.priority) {
+                          <span class="badge" [ngClass]="getPriorityClass(action.priority)">
+                            {{ action.priority }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                    @if (action.rationale) {
+                      <p>{{ action.rationale }}</p>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</div>

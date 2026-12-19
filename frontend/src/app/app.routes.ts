@@ -34,23 +34,15 @@ export const routes: Routes = [
       },
       {
         path: 'kyc',
-        data: {
-          title: 'KYC Review',
-          description: 'KYC document verification workspace (Member 2).',
-        },
         loadComponent: () =>
-          import('./features/agent/agent-coming-soon/agent-coming-soon')
-            .then((m) => m.AgentComingSoon),
+          import('./features/agent/agent-kyc/agent-kyc')
+            .then((m) => m.AgentKyc),
       },
       {
         path: 'tickets',
-        data: {
-          title: 'Support Tickets & AI Assistant',
-          description: 'Customer support tickets and AI assistant workspace (Member 2).',
-        },
         loadComponent: () =>
-          import('./features/agent/agent-coming-soon/agent-coming-soon')
-            .then((m) => m.AgentComingSoon),
+          import('./features/agent/agent-tickets/agent-tickets')
+            .then((m) => m.AgentTickets),
       },
     ],
   },

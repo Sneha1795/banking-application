@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface KycDocumentItem {
   documentId: number;
@@ -28,9 +29,9 @@ export interface KycUploadResponse {
 
 @Injectable({ providedIn: 'root' })
 export class KycService {
-  private readonly apiUrl = 'http://localhost:5092/api/KycDocuments';
+  private readonly apiUrl = `${environment.apiUrl}/KycDocuments`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   uploadDocument(
     userId: number,

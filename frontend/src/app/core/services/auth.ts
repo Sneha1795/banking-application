@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, switchMap, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface RegisterRequest {
   firstName: string;
@@ -39,12 +40,12 @@ export interface CustomerProfile {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:5092/api';
+  private readonly apiUrl = environment.apiUrl;
   private readonly authUrl = `${this.apiUrl}/auth`;
   private readonly userIdStorageKey = 'banking_user_id';
   private readonly roleStorageKey = 'banking_user_role';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   register(request: RegisterRequest): Observable<AuthResponse> {
     return this.postWithCsrfToken<AuthResponse>('/auth/register', request).pipe(

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { Observable, catchError, of, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface NotificationItem {
   notificationId: number;
@@ -19,12 +20,12 @@ export interface MarkAsReadResponse {
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
-  private readonly apiUrl = 'http://localhost:5092/api/Notifications';
+  private readonly apiUrl = `${environment.apiUrl}/Notifications`;
   private readonly unreadIds = new Set<number>();
 
   readonly hasUnread = signal(false);
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getUserNotifications(userId: number): Observable<NotificationItem[]> {
     return this.http.get<NotificationItem[]>(`${this.apiUrl}/user/${userId}`).pipe(

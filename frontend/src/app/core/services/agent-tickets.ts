@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export type AgentTicketStatus = 'Open' | 'In Progress' | 'Resolved' | 'Closed';
 export type AgentTicketPriority = 'Low' | 'Medium' | 'High';
@@ -105,9 +106,9 @@ export interface AiNextBestActionsResult {
 
 @Injectable({ providedIn: 'root' })
 export class AgentTicketsService {
-  private readonly apiUrl = 'http://localhost:5092/api/SupportTickets';
+  private readonly apiUrl = `${environment.apiUrl}/SupportTickets`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getTickets(filters?: AgentTicketFilter): Observable<AgentSupportTicketItem[]> {
     let params = new HttpParams();

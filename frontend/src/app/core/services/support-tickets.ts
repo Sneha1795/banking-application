@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export type TicketPriority = 'Low' | 'Medium' | 'High';
 
@@ -31,9 +32,9 @@ export interface SupportTicketItem {
 
 @Injectable({ providedIn: 'root' })
 export class SupportTicketsService {
-  private readonly apiUrl = 'http://localhost:5092/api/SupportTickets';
+  private readonly apiUrl = `${environment.apiUrl}/SupportTickets`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   createTicket(
     request: CreateSupportTicketRequest,

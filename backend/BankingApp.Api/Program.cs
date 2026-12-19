@@ -59,11 +59,19 @@ builder.Services.AddHttpClient<IAiCompletionClient, GroqAiCompletionClient>();
 builder.Services.AddSingleton<IAiResponseParser, AiResponseParser>();
 builder.Services.AddScoped<IAiSupportService, AiSupportService>();
 
+var allowedOrigins = (builder.Configuration["AllowedOrigins"] ?? string.Empty)
+    .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+if (allowedOrigins.Length == 0)
+{
+    allowedOrigins = ["http://localhost:4200"];
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngular", policy =>
     {
-        policy.WithOrigins("http://localhost:4200")
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();

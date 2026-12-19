@@ -153,6 +153,7 @@ public class ApplicationsController : ControllerBase
     // GET: api/Applications
     // Retrieve all applications
     [HttpGet]
+    [Authorize(Roles = "SupportAgent")]
     public async Task<IActionResult> GetApplications()
     {
         var applications = await _db.Applications
@@ -180,6 +181,7 @@ public class ApplicationsController : ControllerBase
     // PUT: api/Applications/{applicationId}/status
     // Update an application's stage/status (enforces verified KYC before Stage 3+)
     [HttpPut("{applicationId}/status")]
+    [Authorize(Roles = "SupportAgent")]
     public async Task<IActionResult> UpdateApplicationStatus(
         int applicationId,
         [FromBody] ApplicationStatusUpdateRequest request)

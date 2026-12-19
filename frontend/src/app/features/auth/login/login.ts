@@ -57,12 +57,15 @@ export class Login {
       email: this.email.trim(),
       password: this.password,
     }).subscribe({
-      next: () => {
+      next: (response) => {
         this.isSubmitting = false;
         this.snackBar.open('Login Successful!', 'Close', {
           duration: 3000
         });
-        this.router.navigate(['/dashboard']);
+        const targetRoute = response.role?.toLowerCase() === 'supportagent'
+          ? '/agent'
+          : '/dashboard';
+        this.router.navigate([targetRoute]);
       },
       error: (error: unknown) => {
         this.isSubmitting = false;

@@ -42,18 +42,19 @@ export class AuthService {
   private readonly apiUrl = 'http://localhost:5092/api';
   private readonly authUrl = `${this.apiUrl}/auth`;
   private readonly userIdStorageKey = 'banking_user_id';
+  private readonly roleStorageKey = 'banking_user_role';
 
   constructor(private http: HttpClient) {}
 
   register(request: RegisterRequest): Observable<AuthResponse> {
     return this.postWithCsrfToken<AuthResponse>('/auth/register', request).pipe(
-      tap((response) => this.saveUserId(response.userId)),
+      tap((response) => this.saveSession(response)),
     );
   }
 
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.postWithCsrfToken<AuthResponse>('/auth/login', request).pipe(
-      tap((response) => this.saveUserId(response.userId)),
+      tap((response) => this.saveSession(response)),
     );
   }
 
@@ -73,8 +74,27 @@ export class AuthService {
     return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
   }
 
+  getRole(): string | null {
+    return sessionStorage.getItem(this.roleStorageKey);
+  }
+
+  isLoggedIn(): boolean {
+    return this.getUserId() !== null;
+  }
+
+  isCustomer(): boolean {
+    const role = this.getRole();
+    return this.isLoggedIn() && (!role || role.toLowerCase() === 'customer');
+  }
+
+  isSupportAgent(): boolean {
+    const role = this.getRole();
+    return this.isLoggedIn() && role?.toLowerCase() === 'supportagent';
+  }
+
   clearSession(): void {
     sessionStorage.removeItem(this.userIdStorageKey);
+    sessionStorage.removeItem(this.roleStorageKey);
   }
 
   getProfile(): Observable<CustomerProfile> {
@@ -87,9 +107,13 @@ export class AuthService {
     return this.sendWithCsrfToken<CustomerProfile>('/profile', profile, 'PUT');
   }
 
-  private saveUserId(userId: number): void {
-    if (Number.isInteger(userId) && userId > 0) {
-      sessionStorage.setItem(this.userIdStorageKey, String(userId));
+  private saveSession(response: AuthResponse): void {
+    if (Number.isInteger(response.userId) && response.userId > 0) {
+      sessionStorage.setItem(this.userIdStorageKey, String(response.userId));
+    }
+
+    if (response.role) {
+      sessionStorage.setItem(this.roleStorageKey, response.role);
     }
   }
 

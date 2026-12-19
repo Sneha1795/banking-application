@@ -173,6 +173,7 @@ describe('AuthService', () => {
 
   it('logs out and clears the saved user id', () => {
     sessionStorage.setItem('banking_user_id', '1');
+    sessionStorage.setItem('banking_user_role', 'SupportAgent');
     let completed = false;
 
     service.logout().subscribe(() => {
@@ -191,5 +192,26 @@ describe('AuthService', () => {
 
     expect(completed).toBe(true);
     expect(sessionStorage.getItem('banking_user_id')).toBeNull();
+    expect(sessionStorage.getItem('banking_user_role')).toBeNull();
+  });
+
+  it('tracks Customer and SupportAgent role helpers after login', () => {
+    sessionStorage.clear();
+
+    service.login({ email: 'agent@mybank.com', password: 'Agent@123' }).subscribe();
+    flushCsrfToken();
+    httpTestingController.expectOne('http://localhost:5092/api/auth/login').flush({
+      userId: 9,
+      email: 'agent@mybank.com',
+      firstName: 'Support',
+      lastName: 'Agent',
+      phone: '9999999999',
+      role: 'SupportAgent',
+      message: 'Login successful.',
+    });
+
+    expect(service.getRole()).toBe('SupportAgent');
+    expect(service.isSupportAgent()).toBe(true);
+    expect(service.isCustomer()).toBe(false);
   });
 });

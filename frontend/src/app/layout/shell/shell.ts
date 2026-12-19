@@ -1,11 +1,14 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { Router } from '@angular/router';
+import { filter } from 'rxjs';
+import { AuthService } from '../../core/services/auth';
+import { NotificationsService } from '../../core/services/notifications';
 
 @Component({
   selector: 'app-shell',
@@ -16,7 +19,13 @@ import { Router } from '@angular/router';
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
-export class Shell {
+export class Shell implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+  private readonly notificationsService = inject(NotificationsService);
+
+  readonly hasUnreadNotifications = this.notificationsService.hasUnread;
+
   navItems = [
     { label: 'Dashboard', icon: 'dashboard', link: '/dashboard' },
     { label: 'Products', icon: 'account_balance', link: '/products' },
@@ -24,13 +33,34 @@ export class Shell {
     { label: 'Track Applications', icon: 'track_changes', link: '/tracking' },
     { label: 'AI Assistant', icon: 'smart_toy', link: '/ai-assistant' },
   ];
-  constructor(private router:Router){
 
+  constructor(private router: Router) {}
+
+  ngOnInit(): void {
+    this.refreshNotifications();
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.refreshNotifications();
+      });
   }
-  goToProfile(){
+
+  goToProfile() {
     this.router.navigate(['/profile']);
   }
-  goToNotifications(){
+
+  goToNotifications() {
     this.router.navigate(['/notifications']);
+  }
+
+  private refreshNotifications(): void {
+    const userId = this.authService.getUserId();
+    if (userId !== null) {
+      this.notificationsService.refreshUnreadStatus(userId);
+    }
   }
 }

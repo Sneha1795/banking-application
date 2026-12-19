@@ -4,3 +4,19 @@
 .spacer { flex: 1 1 auto; }
 .content { padding: 24px; }
 .active { background: rgba(0, 0, 0, 0.08); }
+
+.notif-btn {
+  position: relative;
+}
+
+.unread-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #1976d2;
+  border: 1.5px solid #ffffff;
+  pointer-events: none;
+}

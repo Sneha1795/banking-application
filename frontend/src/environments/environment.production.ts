@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:5092/api',
+  apiUrl: 'https://banking-application-zswo.onrender.com/api',
 };

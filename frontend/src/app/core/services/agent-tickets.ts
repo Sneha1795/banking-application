@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export type AgentTicketStatus = 'Open' | 'In Progress' | 'Resolved' | 'Closed';
@@ -42,6 +42,21 @@ export interface AgentTicketAiResponse {
 
 export interface AgentSupportTicketDetail extends AgentSupportTicketItem {
   aiResponses: AgentTicketAiResponse[];
+  messages?: AgentSupportTicketMessage[];
+}
+
+export interface AgentSupportTicketMessage {
+  messageId: number;
+  senderAgentId: number;
+  senderAgentEmail: string;
+  message: string;
+  createdAt: string;
+}
+
+export type SendSupportTicketMessageResponse = AgentSupportTicketMessage;
+
+export interface SendSupportTicketMessageRequest {
+  message: string;
 }
 
 export interface AssignTicketResponse {
@@ -160,6 +175,28 @@ export class AgentTicketsService {
       request,
       { withCredentials: true },
     );
+  }
+
+  sendMessage(
+    ticketId: number,
+    request: SendSupportTicketMessageRequest,
+  ): Observable<SendSupportTicketMessageResponse> {
+    return this.http
+      .get<{ requestToken: string }>(`${environment.apiUrl}/auth/csrf-token`, {
+        withCredentials: true,
+      })
+      .pipe(
+        switchMap(({ requestToken }) =>
+          this.http.post<SendSupportTicketMessageResponse>(
+            `${this.apiUrl}/${ticketId}/messages`,
+            request,
+            {
+              withCredentials: true,
+              headers: new HttpHeaders({ 'X-XSRF-TOKEN': requestToken }),
+            },
+          ),
+        ),
+      );
   }
 
   analyzeTicket(

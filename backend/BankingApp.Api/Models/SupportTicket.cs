@@ -41,4 +41,7 @@ public class SupportTicket
 
     public ICollection<AiResponse> AIResponses { get; set; }
         = new List<AiResponse>();
+
+    public ICollection<SupportTicketMessage> Messages { get; set; }
+        = new List<SupportTicketMessage>();
 }

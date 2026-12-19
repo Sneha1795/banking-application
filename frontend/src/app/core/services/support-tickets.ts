@@ -28,6 +28,15 @@ export interface SupportTicketItem {
   priority: string;
   createdAt: string;
   updatedAt: string | null;
+  messages?: SupportTicketMessage[];
+}
+
+export interface SupportTicketMessage {
+  messageId: number;
+  senderAgentId: number;
+  senderAgentEmail: string;
+  message: string;
+  createdAt: string;
 }
 
 @Injectable({ providedIn: 'root' })

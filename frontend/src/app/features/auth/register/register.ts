@@ -31,7 +31,7 @@ export class Register {
   isSubmitting = false;
 
   goToLogin() {
-    this.router.navigate(['/login']);
+    this.router.navigate(['/']);
   }
 
   register() {

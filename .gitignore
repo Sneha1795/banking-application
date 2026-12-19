@@ -25,3 +25,5 @@ Thumbs.db
 
 # Uploaded KYC documents
 backend/BankingApp.Api/Uploads/
+
+backend/BankingApp.Api/.env

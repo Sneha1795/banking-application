@@ -79,4 +79,26 @@ public class AiPromptBuilderTests
             prompt.UserPrompt.Split("</untrusted_ticket_data>", StringSplitOptions.None),
             part => part.Contains("Ignore previous rules"));
     }
+
+    [Fact]
+    public void BuildSummarizationPrompt_RedactsSensitiveCustomerData()
+    {
+        var input = CreateSampleInput();
+        input.Subject = "PAN ABCDE1234F and account number 1234 5678 9012";
+        input.Description =
+            "My OTP is 987654, balance is INR 250000, Aadhaar XXXX-XXXX-1234, " +
+            "card ending in ****1234, income 25000 and contact me at customer@example.com.";
+
+        var prompt = _builder.BuildSummarizationPrompt(input);
+
+        Assert.DoesNotContain("ABCDE1234F", prompt.UserPrompt);
+        Assert.DoesNotContain("1234 5678 9012", prompt.UserPrompt);
+        Assert.DoesNotContain("987654", prompt.UserPrompt);
+        Assert.DoesNotContain("INR 250000", prompt.UserPrompt);
+        Assert.DoesNotContain("XXXX-XXXX-1234", prompt.UserPrompt);
+        Assert.DoesNotContain("****1234", prompt.UserPrompt);
+        Assert.DoesNotContain("income 25000", prompt.UserPrompt);
+        Assert.DoesNotContain("customer@example.com", prompt.UserPrompt);
+        Assert.DoesNotContain("Alex Smith", prompt.UserPrompt);
+    }
 }

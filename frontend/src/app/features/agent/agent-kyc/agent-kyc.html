@@ -1,0 +1,159 @@
+<div class="agent-kyc-page">
+  <div class="page-header">
+    <div>
+      <h1>KYC Document Review</h1>
+      <p class="subtitle">
+        Preview, download, verify, or reject customer KYC submissions.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn secondary"
+      (click)="loadDocuments()"
+      [disabled]="isLoading"
+    >
+      Refresh
+    </button>
+  </div>
+
+  <div class="filter-bar" role="group" aria-label="Filter KYC documents by status">
+    @for (filter of statusFilters; track filter.label) {
+      <button
+        type="button"
+        class="filter-chip"
+        [class.active]="selectedStatus === filter.value"
+        (click)="selectStatusFilter(filter.value)"
+      >
+        {{ filter.label }}
+      </button>
+    }
+  </div>
+
+  @if (successMessage) {
+    <div class="feedback-banner success" role="status">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="feedback-banner error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <section class="documents-card">
+    @if (isLoading) {
+      <p class="muted">Loading KYC documents...</p>
+    } @else if (documents.length === 0) {
+      <p class="muted">No KYC documents found for this filter.</p>
+    } @else {
+      <div class="document-list">
+        @for (doc of documents; track doc.documentId) {
+          <article class="document-item">
+            <div class="document-main">
+              <div class="document-info">
+                <div class="title-row">
+                  <h3>{{ doc.documentType }}</h3>
+                  <span class="status" [ngClass]="getStatusClass(doc.status)">
+                    {{ doc.status }}
+                  </span>
+                </div>
+
+                <p class="customer-line">
+                  <strong>{{ doc.customerName || 'Customer #' + doc.userId }}</strong>
+                  <span>{{ doc.customerEmail }}</span>
+                  @if (doc.applicationNumber) {
+                    <span class="app-tag">{{ doc.applicationNumber }}</span>
+                  }
+                </p>
+
+                <p class="file-meta">
+                  {{ doc.fileName }} &middot; {{ formatFileSize(doc.fileSizeBytes) }}
+                  &middot; Uploaded {{ doc.uploadedAt | date: 'medium' }}
+                  @if (doc.verifiedAt) {
+                    &middot; Verified {{ doc.verifiedAt | date: 'medium' }}
+                  }
+                </p>
+
+                @if (doc.rejectionReason) {
+                  <p class="rejection-reason">
+                    Rejection reason: {{ doc.rejectionReason }}
+                  </p>
+                }
+              </div>
+
+              <div class="document-actions">
+                <button
+                  type="button"
+                  class="btn secondary"
+                  (click)="previewDocument(doc)"
+                  [disabled]="activeFileDocumentId === doc.documentId"
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  class="btn secondary"
+                  (click)="downloadDocument(doc)"
+                  [disabled]="activeFileDocumentId === doc.documentId"
+                >
+                  Download
+                </button>
+                @if (doc.status !== 'Verified') {
+                  <button
+                    type="button"
+                    class="btn verify"
+                    (click)="verifyDocument(doc)"
+                    [disabled]="processingDocumentId === doc.documentId"
+                  >
+                    Verify
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn reject"
+                  (click)="openRejectForm(doc)"
+                  [disabled]="processingDocumentId === doc.documentId"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+
+            @if (rejectingDocumentId === doc.documentId) {
+              <div class="reject-panel">
+                <label [for]="'reject-reason-' + doc.documentId">
+                  Rejection Reason
+                </label>
+                <textarea
+                  [id]="'reject-reason-' + doc.documentId"
+                  rows="2"
+                  maxlength="300"
+                  [(ngModel)]="rejectionReason"
+                  placeholder="Explain why this document is being rejected..."
+                ></textarea>
+                @if (rejectionError) {
+                  <small class="field-error">{{ rejectionError }}</small>
+                }
+                <div class="reject-actions">
+                  <button
+                    type="button"
+                    class="btn reject"
+                    (click)="confirmReject(doc)"
+                    [disabled]="processingDocumentId === doc.documentId"
+                  >
+                    Confirm Reject
+                  </button>
+                  <button
+                    type="button"
+                    class="btn secondary"
+                    (click)="cancelReject()"
+                    [disabled]="processingDocumentId === doc.documentId"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

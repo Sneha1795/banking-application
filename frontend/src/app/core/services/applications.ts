@@ -38,6 +38,26 @@ export interface ApplicationResponse {
   updatedAt: string | null;
 }
 
+export interface AgentApplicationSummary {
+  applicationId: number;
+  applicationNumber: string;
+  userId: number;
+  customerEmail: string;
+  productId: number;
+  productName: string;
+  status: string;
+  remarks: string | null;
+  submittedAt: string;
+  updatedAt: string | null;
+}
+
+export interface UpdateApplicationStatusResponse {
+  message: string;
+  applicationId: number;
+  applicationNumber: string;
+  status: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -70,6 +90,28 @@ export class ApplicationsService {
   getMyApplications(): Observable<ApplicationResponse[]> {
     return this.http.get<ApplicationResponse[]>(
       `${this.apiUrl}/Applications/my`,
+      { withCredentials: true },
+    );
+  }
+
+  getAllApplications(): Observable<AgentApplicationSummary[]> {
+    return this.http.get<AgentApplicationSummary[]>(
+      `${this.apiUrl}/Applications`,
+      { withCredentials: true },
+    );
+  }
+
+  updateApplicationStatus(
+    applicationId: number,
+    status: 'Submitted' | 'KYC Pending' | 'In Review' | 'Approved' | 'Rejected',
+    remarks?: string | null,
+  ): Observable<UpdateApplicationStatusResponse> {
+    return this.http.put<UpdateApplicationStatusResponse>(
+      `${this.apiUrl}/Applications/${applicationId}/status`,
+      {
+        status,
+        remarks: remarks?.trim() || null,
+      },
       { withCredentials: true },
     );
   }

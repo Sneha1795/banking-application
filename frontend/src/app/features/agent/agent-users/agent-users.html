@@ -1,0 +1,119 @@
+<div class="agent-page">
+  <div class="page-header">
+    <div>
+      <h1>User Management</h1>
+      <p class="subtitle">
+        View registered customers, onboarding progress, and manage account access.
+      </p>
+    </div>
+
+    <button type="button" class="refresh-btn" (click)="loadUsers()" [disabled]="isLoading">
+      Refresh
+    </button>
+  </div>
+
+  <div class="summary-cards">
+    <div class="stat-card">
+      <span class="stat-label">Total Customers</span>
+      <strong class="stat-value">{{ customerCount }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Active Customers</span>
+      <strong class="stat-value active-text">{{ activeCustomerCount }}</strong>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Inactive Customers</span>
+      <strong class="stat-value inactive-text">{{ customerCount - activeCustomerCount }}</strong>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input
+      type="text"
+      class="search-input"
+      [(ngModel)]="searchTerm"
+      placeholder="Search by name, email, or phone..."
+      aria-label="Search users"
+    />
+
+    <div class="filter-group">
+      @for (role of ['Customer', 'All', 'SupportAgent']; track role) {
+        <button
+          type="button"
+          class="filter-btn"
+          [class.active]="roleFilter === role"
+          (click)="roleFilter = $any(role)"
+        >
+          {{ role === 'SupportAgent' ? 'Agents' : role === 'Customer' ? 'Customers' : 'All' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner" role="alert">{{ errorMessage }}</div>
+  }
+
+  @if (isLoading) {
+    <p class="state-msg">Loading users...</p>
+  } @else if (filteredUsers.length === 0) {
+    <p class="state-msg">No matching users found.</p>
+  } @else {
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Applications</th>
+            <th>KYC Docs</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of filteredUsers; track user.userId) {
+            <tr>
+              <td>{{ user.firstName }} {{ user.lastName }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.phone }}</td>
+              <td>{{ user.role }}</td>
+              <td>{{ user.applicationsCount }}</td>
+              <td>{{ user.verifiedKycCount }} verified / {{ user.kycDocumentsCount }} total</td>
+              <td>
+                <span class="badge" [class.badge-active]="user.isActive" [class.badge-inactive]="!user.isActive">
+                  {{ user.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>{{ user.createdAt | date: 'mediumDate' }}</td>
+              <td>
+                @if (user.role === 'Customer') {
+                  <button
+                    type="button"
+                    class="action-btn"
+                    [class.danger]="user.isActive"
+                    [disabled]="updatingUserId === user.userId"
+                    (click)="toggleUserStatus(user)"
+                  >
+                    {{
+                      updatingUserId === user.userId
+                        ? 'Updating...'
+                        : user.isActive
+                          ? 'Deactivate'
+                          : 'Activate'
+                    }}
+                  </button>
+                } @else {
+                  <span class="muted">-</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

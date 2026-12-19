@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
+import { Observable, catchError, of, tap } from 'rxjs';
 
 export interface NotificationItem {
   notificationId: number;
@@ -20,17 +20,39 @@ export interface MarkAsReadResponse {
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private readonly apiUrl = 'http://localhost:5092/api/Notifications';
+  private readonly unreadIds = new Set<number>();
+
+  readonly hasUnread = signal(false);
 
   constructor(private http: HttpClient) {}
 
   getUserNotifications(userId: number): Observable<NotificationItem[]> {
-    return this.http.get<NotificationItem[]>(`${this.apiUrl}/user/${userId}`);
+    return this.http.get<NotificationItem[]>(`${this.apiUrl}/user/${userId}`).pipe(
+      tap((items) => {
+        this.unreadIds.clear();
+        for (const item of items) {
+          if (!item.isRead) {
+            this.unreadIds.add(item.notificationId);
+          }
+        }
+        this.hasUnread.set(this.unreadIds.size > 0);
+      }),
+    );
   }
 
   markAsRead(userId: number, notificationId: number): Observable<MarkAsReadResponse> {
     return this.http.put<MarkAsReadResponse>(
       `${this.apiUrl}/user/${userId}/${notificationId}/read`,
       {},
+    ).pipe(
+      tap(() => {
+        this.unreadIds.delete(notificationId);
+        this.hasUnread.set(this.unreadIds.size > 0);
+      }),
     );
+  }
+
+  refreshUnreadStatus(userId: number): void {
+    this.getUserNotifications(userId).pipe(catchError(() => of([]))).subscribe();
   }
 }

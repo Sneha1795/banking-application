@@ -9,7 +9,7 @@ export interface ApplicationSummary {
   id: string;
   product: string;
   submittedOn: string;
-  status: ApplicationStatus;
+  status: ApplicationStatus | string;
 }
 
 export interface NotificationItem {

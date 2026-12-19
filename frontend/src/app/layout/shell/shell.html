@@ -15,7 +15,17 @@
     <mat-toolbar color="primary">
       <span>Customer Portal</span>
       <span class="spacer"></span>
-      <button mat-icon-button aria-label="Notifications" (click)="goToNotifications()"><mat-icon>notifications</mat-icon></button>
+      <button
+        mat-icon-button
+        aria-label="Notifications"
+        class="notif-btn"
+        (click)="goToNotifications()"
+      >
+        <mat-icon>notifications</mat-icon>
+        @if (hasUnreadNotifications()) {
+          <span class="unread-dot" aria-hidden="true"></span>
+        }
+      </button>
       <button mat-icon-button aria-label="Profile" (click)="goToProfile()"><mat-icon>account_circle</mat-icon></button>
     </mat-toolbar>
     <main class="content">

@@ -184,6 +184,28 @@
   white-space: pre-wrap;
 }
 
+.customer-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.customer-reply {
+  padding: 10px 12px;
+  border-left: 3px solid #2563eb;
+  border-radius: 6px;
+  background: #eff6ff;
+
+  p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
+    white-space: pre-wrap;
+  }
+}
+
 .ticket-meta {
   display: flex;
   flex-wrap: wrap;

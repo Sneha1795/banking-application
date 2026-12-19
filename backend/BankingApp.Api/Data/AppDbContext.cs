@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     public DbSet<KycDocument> KYCDocuments => Set<KycDocument>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+    public DbSet<SupportTicketMessage> SupportTicketMessages =>
+        Set<SupportTicketMessage>();
     public DbSet<AiResponse> AIResponses => Set<AiResponse>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -112,5 +114,17 @@ public class AppDbContext : DbContext
             .WithMany(t => t.AIResponses)
             .HasForeignKey(a => a.TicketId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<SupportTicketMessage>()
+            .HasOne(m => m.SupportTicket)
+            .WithMany(t => t.Messages)
+            .HasForeignKey(m => m.TicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<SupportTicketMessage>()
+            .HasOne(m => m.SenderAgent)
+            .WithMany()
+            .HasForeignKey(m => m.SenderAgentId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

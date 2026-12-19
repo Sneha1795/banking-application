@@ -1,6 +1,7 @@
 using BankingApp.Api.Data;
 using BankingApp.Api.DTOs;
 using BankingApp.Api.Models;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -142,11 +143,40 @@ public class SupportTicketsController : ControllerBase
             return NotFound(new { message = "Customer not found." });
         }
 
-        var tickets = await ProjectToResponses(
-                _db.SupportTickets
-                    .AsNoTracking()
-                    .Where(t => t.UserId == userId)
-                    .OrderByDescending(t => t.CreatedAt))
+        var tickets = await _db.SupportTickets
+            .AsNoTracking()
+            .Where(t => t.UserId == userId)
+            .OrderByDescending(t => t.CreatedAt)
+            .Select(t => new SupportTicketCustomerResponse
+            {
+                TicketId = t.TicketId,
+                UserId = t.UserId,
+                CustomerEmail = t.User.Email,
+                CustomerName = t.User.Profile != null
+                    ? (t.User.Profile.FirstName + " " + t.User.Profile.LastName).Trim()
+                    : string.Empty,
+                ApplicationId = t.ApplicationId,
+                ApplicationNumber = t.Application != null ? t.Application.ApplicationNumber : null,
+                AssignedAgentId = t.AssignedAgentId,
+                AssignedAgentEmail = t.AssignedAgent != null ? t.AssignedAgent.Email : null,
+                Subject = t.Subject,
+                Description = t.Description,
+                Status = t.Status,
+                Priority = t.Priority,
+                CreatedAt = t.CreatedAt,
+                UpdatedAt = t.UpdatedAt,
+                Messages = t.Messages
+                    .OrderBy(m => m.CreatedAt)
+                    .Select(m => new SupportTicketMessageDto
+                    {
+                        MessageId = m.MessageId,
+                        SenderAgentId = m.SenderAgentId,
+                        SenderAgentEmail = m.SenderAgent.Email,
+                        Message = m.Message,
+                        CreatedAt = m.CreatedAt
+                    })
+                    .ToList()
+            })
             .ToListAsync();
 
         return Ok(tickets);
@@ -235,6 +265,17 @@ public class SupportTicketsController : ControllerBase
                         ModelUsed = a.ModelUsed,
                         GeneratedAt = a.GeneratedAt
                     })
+                    .ToList(),
+                Messages = t.Messages
+                    .OrderBy(m => m.CreatedAt)
+                    .Select(m => new SupportTicketMessageDto
+                    {
+                        MessageId = m.MessageId,
+                        SenderAgentId = m.SenderAgentId,
+                        SenderAgentEmail = m.SenderAgent.Email,
+                        Message = m.Message,
+                        CreatedAt = m.CreatedAt
+                    })
                     .ToList()
             })
             .FirstOrDefaultAsync();
@@ -245,6 +286,65 @@ public class SupportTicketsController : ControllerBase
         }
 
         return Ok(ticket);
+    }
+
+    // POST: api/SupportTickets/{ticketId}/messages
+    // Send a response to the customer
+    [HttpPost("{ticketId}/messages")]
+    [Authorize(Roles = "SupportAgent")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendMessage(
+        int ticketId,
+        [FromBody] SendSupportTicketMessageRequest request)
+    {
+        var agentIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(agentIdValue, out var agentId))
+        {
+            return Unauthorized(new { message = "Support agent identity is missing." });
+        }
+
+        var messageText = request.Message.Trim();
+        if (string.IsNullOrWhiteSpace(messageText))
+        {
+            return BadRequest(new { message = "Message cannot be empty." });
+        }
+
+        var ticket = await _db.SupportTickets
+            .FirstOrDefaultAsync(t => t.TicketId == ticketId);
+        if (ticket is null)
+        {
+            return NotFound(new { message = "Support ticket not found." });
+        }
+
+        var agent = await _db.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.UserId == agentId);
+        if (agent is null ||
+            !agent.IsActive ||
+            !agent.Role.Equals("SupportAgent", StringComparison.OrdinalIgnoreCase))
+        {
+            return Unauthorized(new { message = "Active support agent account not found." });
+        }
+
+        var message = new SupportTicketMessage
+        {
+            TicketId = ticketId,
+            SenderAgentId = agent.UserId,
+            Message = messageText,
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.SupportTicketMessages.Add(message);
+        ticket.UpdatedAt = message.CreatedAt;
+        await _db.SaveChangesAsync();
+
+        return Ok(new SupportTicketMessageDto
+        {
+            MessageId = message.MessageId,
+            SenderAgentId = message.SenderAgentId,
+            SenderAgentEmail = agent.Email,
+            Message = message.Message,
+            CreatedAt = message.CreatedAt
+        });
     }
 
     // PUT: api/SupportTickets/{ticketId}/assign

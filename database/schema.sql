@@ -143,7 +143,21 @@ CREATE TABLE SupportTickets (
 );
 GO
 
--- 8. AIResponses
+-- 8. SupportTicketMessages
+CREATE TABLE SupportTicketMessages (
+    MessageId INT IDENTITY(1,1) PRIMARY KEY,
+    TicketId INT NOT NULL,
+    SenderAgentId INT NOT NULL,
+    Message NVARCHAR(MAX) NOT NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
+    CONSTRAINT FK_SupportTicketMessages_SupportTickets
+        FOREIGN KEY (TicketId) REFERENCES SupportTickets(TicketId) ON DELETE CASCADE,
+    CONSTRAINT FK_SupportTicketMessages_Users
+        FOREIGN KEY (SenderAgentId) REFERENCES Users(UserId) ON DELETE NO ACTION
+);
+GO
+
+-- 9. AIResponses
 CREATE TABLE AIResponses (
     AIResponseId INT IDENTITY(1,1) PRIMARY KEY,
     TicketId INT NOT NULL,

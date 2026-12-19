@@ -57,6 +57,27 @@ public class SupportTicketResponse
 public class SupportTicketDetailResponse : SupportTicketResponse
 {
     public List<SupportTicketAiResponseDto> AIResponses { get; set; } = new();
+    public List<SupportTicketMessageDto> Messages { get; set; } = new();
+}
+
+public class SupportTicketCustomerResponse : SupportTicketResponse
+{
+    public List<SupportTicketMessageDto> Messages { get; set; } = new();
+}
+
+public class SendSupportTicketMessageRequest
+{
+    [Required, StringLength(5000, MinimumLength = 1)]
+    public string Message { get; set; } = string.Empty;
+}
+
+public class SupportTicketMessageDto
+{
+    public int MessageId { get; set; }
+    public int SenderAgentId { get; set; }
+    public string SenderAgentEmail { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 }
 
 public class SupportTicketAiResponseDto

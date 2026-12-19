@@ -84,4 +84,42 @@ describe('GetHelp', () => {
     expect(component.tickets.length).toBe(1);
     expect(component.tickets[0].ticketId).toBe(101);
   });
+
+  it('shows agent replies in the customer ticket list', () => {
+    supportTicketsServiceMock.getUserTickets.mockReturnValue(
+      of([
+      {
+        ticketId: 102,
+        userId: 5,
+        customerEmail: 'john@example.com',
+        customerName: 'John Doe',
+        applicationId: null,
+        applicationNumber: null,
+        assignedAgentId: 9,
+        assignedAgentEmail: 'agent@mybank.com',
+        subject: 'Card delivery',
+        description: 'My card has not arrived.',
+        status: 'In Progress',
+        priority: 'Medium',
+        createdAt: '2026-12-19T12:00:00Z',
+        updatedAt: '2026-12-19T12:30:00Z',
+        messages: [
+          {
+            messageId: 1,
+            senderAgentId: 9,
+            senderAgentEmail: 'agent@mybank.com',
+            message: 'Your card is out for delivery.',
+            createdAt: '2026-12-19T12:30:00Z',
+          },
+        ],
+      },
+      ]),
+    );
+    component.ngOnInit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Your card is out for delivery.',
+    );
+  });
 });

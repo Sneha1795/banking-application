@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import {
   AgentSupportTicketDetail,
   AgentSupportTicketItem,
+  AgentSupportTicketMessage,
   AgentTicketPriority,
   AgentTicketStatus,
   AgentTicketsService,
@@ -46,6 +47,7 @@ export class AgentTickets implements OnInit {
   editStatus: AgentTicketStatus = 'Open';
   editPriority: AgentTicketPriority = 'Medium';
   selectedTone = 'Empathetic';
+  replyText = '';
 
   // AI Assistant state
   aiSummary = '';
@@ -60,6 +62,7 @@ export class AgentTickets implements OnInit {
   isLoadingDetail = false;
   isUpdatingTicket = false;
   isAssigningTicket = false;
+  isSendingReply = false;
   aiBusyAction: AiBusyAction = null;
 
   successMessage = '';
@@ -133,6 +136,7 @@ export class AgentTickets implements OnInit {
 
   selectTicket(ticket: AgentSupportTicketItem): void {
     this.clearMessages();
+    this.replyText = '';
     this.isLoadingDetail = true;
     this.resetAiState();
 
@@ -250,6 +254,52 @@ export class AgentTickets implements OnInit {
           this.cdr.detectChanges();
         },
       });
+  }
+
+  sendReply(): void {
+    const ticket = this.selectedTicket;
+    const message = this.replyText.trim();
+    if (!ticket || !message || this.isSendingReply) {
+      return;
+    }
+
+    this.clearMessages();
+    this.isSendingReply = true;
+
+    this.agentTicketsService
+      .sendMessage(ticket.ticketId, { message })
+      .subscribe({
+        next: (sentMessage: AgentSupportTicketMessage) => {
+          this.isSendingReply = false;
+          if (this.selectedTicket?.ticketId === ticket.ticketId) {
+            this.selectedTicket = {
+              ...this.selectedTicket,
+              messages: [...(this.selectedTicket.messages ?? []), sentMessage],
+              updatedAt: sentMessage.createdAt,
+            };
+            this.replyText = '';
+          }
+          this.tickets = this.tickets.map((item) =>
+            item.ticketId === ticket.ticketId
+              ? { ...item, updatedAt: sentMessage.createdAt }
+              : item,
+          );
+          this.successMessage = 'Reply sent to customer.';
+          this.cdr.detectChanges();
+        },
+        error: (error: unknown) => {
+          this.isSendingReply = false;
+          this.errorMessage = this.extractErrorMessage(
+            error,
+            'Failed to send reply.',
+          );
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  useSuggestedResponse(): void {
+    this.replyText = this.aiSuggestedResponse;
   }
 
   runFullAnalysis(): void {

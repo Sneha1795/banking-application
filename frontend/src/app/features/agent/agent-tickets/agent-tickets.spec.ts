@@ -17,6 +17,7 @@ describe('AgentTickets', () => {
     getTicketById: ReturnType<typeof vi.fn>;
     assignTicket: ReturnType<typeof vi.fn>;
     updateTicketStatus: ReturnType<typeof vi.fn>;
+    sendMessage: ReturnType<typeof vi.fn>;
     analyzeTicket: ReturnType<typeof vi.fn>;
     summarizeTicket: ReturnType<typeof vi.fn>;
     suggestResponse: ReturnType<typeof vi.fn>;
@@ -62,6 +63,7 @@ describe('AgentTickets', () => {
         generatedAt: '2026-12-19T09:30:00Z',
       },
     ],
+    messages: [],
   };
 
   beforeEach(async () => {
@@ -70,6 +72,7 @@ describe('AgentTickets', () => {
       getTicketById: vi.fn().mockReturnValue(of(sampleDetail)),
       assignTicket: vi.fn(),
       updateTicketStatus: vi.fn(),
+      sendMessage: vi.fn(),
       analyzeTicket: vi.fn(),
       summarizeTicket: vi.fn(),
       suggestResponse: vi.fn(),
@@ -209,5 +212,50 @@ describe('AgentTickets', () => {
     });
     expect(component.selectedTicket?.status).toBe('In Progress');
     expect(component.tickets[0].priority).toBe('Medium');
+  });
+
+  it('sends a reply and adds it to the conversation', () => {
+    component.selectTicket(sampleTicket);
+    serviceMock.sendMessage.mockReturnValue(
+      of({
+        messageId: 31,
+        senderAgentId: 9,
+        senderAgentEmail: 'agent@mybank.com',
+        message: 'We are checking your document.',
+        createdAt: '2026-12-19T10:10:00Z',
+      }),
+    );
+    component.replyText = '  We are checking your document.  ';
+
+    component.sendReply();
+
+    expect(serviceMock.sendMessage).toHaveBeenCalledWith(12, {
+      message: 'We are checking your document.',
+    });
+    expect(component.selectedTicket?.messages).toEqual([
+      expect.objectContaining({ message: 'We are checking your document.' }),
+    ]);
+    expect(component.replyText).toBe('');
+    expect(component.successMessage).toBe('Reply sent to customer.');
+  });
+
+  it('uses the suggested response as the reply draft', () => {
+    component.aiSuggestedResponse = 'Thanks for contacting us.';
+
+    component.useSuggestedResponse();
+
+    expect(component.replyText).toBe('Thanks for contacting us.');
+  });
+
+  it('renders ticket actions when an older API response has no message history', () => {
+    serviceMock.getTicketById.mockReturnValue(
+      of({ ...sampleTicket, aiResponses: [] }),
+    );
+
+    component.selectTicket(sampleTicket);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Send Reply');
+    expect(fixture.nativeElement.textContent).toContain('Update Status');
   });
 });

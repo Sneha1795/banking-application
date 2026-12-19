@@ -80,6 +80,28 @@ describe('AgentTicketsService', () => {
     req.flush({});
   });
 
+  it('sends a ticket reply with credentials', () => {
+    service.sendMessage(42, { message: 'We are looking into this.' }).subscribe();
+
+    const csrfReq = httpTestingController.expectOne(
+      'http://localhost:5092/api/auth/csrf-token',
+    );
+    expect(csrfReq.request.method).toBe('GET');
+    expect(csrfReq.request.withCredentials).toBe(true);
+    csrfReq.flush({ requestToken: 'agent-reply-csrf-token' });
+
+    const req = httpTestingController.expectOne(
+      'http://localhost:5092/api/SupportTickets/42/messages',
+    );
+    expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.headers.get('X-XSRF-TOKEN')).toBe(
+      'agent-reply-csrf-token',
+    );
+    expect(req.request.body).toEqual({ message: 'We are looking into this.' });
+    req.flush({});
+  });
+
   it('calls all five AI endpoints with credentials and request payload', () => {
     service.analyzeTicket(11, { responseTone: 'Empathetic' }).subscribe();
     service.summarizeTicket(11).subscribe();

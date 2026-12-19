@@ -126,6 +126,47 @@
 
         <p class="ticket-description">{{ selectedTicket.description }}</p>
 
+        <section class="conversation-panel" aria-label="Customer conversation">
+          <h3>Conversation</h3>
+          @if ((selectedTicket.messages ?? []).length === 0) {
+            <p class="muted">No replies have been sent yet.</p>
+          } @else {
+            <div class="conversation-messages" aria-live="polite">
+              @for (message of (selectedTicket.messages ?? []); track message.messageId) {
+                <article class="conversation-message">
+                  <div class="conversation-message-meta">
+                    <strong>{{ message.senderAgentEmail }}</strong>
+                    <time>{{ message.createdAt | date: 'short' }}</time>
+                  </div>
+                  <p>{{ message.message }}</p>
+                </article>
+              }
+            </div>
+          }
+
+          <label for="agent-reply">Reply to customer</label>
+          <textarea
+            id="agent-reply"
+            name="agentReply"
+            [(ngModel)]="replyText"
+            rows="4"
+            maxlength="5000"
+            placeholder="Write a response to the customer..."
+            [disabled]="isSendingReply"
+          ></textarea>
+          <div class="reply-actions">
+            <span class="muted">{{ replyText.length }}/5000</span>
+            <button
+              type="button"
+              class="btn primary"
+              (click)="sendReply()"
+              [disabled]="isSendingReply || !replyText.trim()"
+            >
+              {{ isSendingReply ? 'Sending...' : 'Send Reply' }}
+            </button>
+          </div>
+        </section>
+
         <div class="controls-card">
           <div class="control-group">
             <label for="ticket-status">Status</label>
@@ -289,13 +330,22 @@
             <div class="ai-section">
               <div class="section-top">
                 <h4>Suggested Response</h4>
-                <button
-                  type="button"
-                  class="btn link"
-                  (click)="copySuggestedResponse()"
-                >
-                  {{ copiedResponse ? 'Copied' : 'Copy' }}
-                </button>
+                <div class="suggested-response-actions">
+                  <button
+                    type="button"
+                    class="btn link"
+                    (click)="useSuggestedResponse()"
+                  >
+                    Use as reply
+                  </button>
+                  <button
+                    type="button"
+                    class="btn link"
+                    (click)="copySuggestedResponse()"
+                  >
+                    {{ copiedResponse ? 'Copied' : 'Copy' }}
+                  </button>
+                </div>
               </div>
               <p class="suggested-reply">{{ aiSuggestedResponse }}</p>
             </div>

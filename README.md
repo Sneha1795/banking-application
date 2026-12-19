@@ -18,6 +18,7 @@ A full-stack banking onboarding and customer support platform built with **Angul
 - **Application Tracking & KYC Stage Gate:** 4-stage progress tracking (`Submitted` -> `KYC Pending` -> `In Review` -> `Approved` / `Rejected`). Applications automatically stay before Stage 3 until KYC documents are uploaded and verified.
 - **Notifications & Dashboard:** Live dashboard summary cards, unread notification bell indicator, and notifications feed (triggered on registration, missing KYC, verification, and application status updates).
 - **Get Help (Support Tickets):** Submit support tickets optionally linked to an application and track ticket status.
+- **Support Replies:** View responses sent by support agents from the customer ticket list.
 
 ### Support Agent Portal (`/agent`)
 - **User Management:** View registered customers, onboarding/KYC counts, and activate/deactivate customer accounts.
@@ -28,6 +29,7 @@ A full-stack banking onboarding and customer support platform built with **Angul
   2. **Suggested Response Generation** (with selectable tone: `Empathetic`, `Formal`, `Concise`)
   3. **Sentiment Analysis** (with score)
   4. **Next-Best Actions**
+- **Customer Responses:** Reply to customers from a ticket conversation, including sending AI-generated response drafts.
 
 ---
 
@@ -65,7 +67,9 @@ cd banking-application
 
 Create a database named `BankingAppDB` in SQL Server (local `localhost\SQLEXPRESS` or AWS RDS) and execute [`database/schema.sql`](database/schema.sql).
 
-This creates all 8 tables (`Users`, `CustomerProfiles`, `BankingProducts`, `Applications`, `KYCDocuments`, `Notifications`, `SupportTickets`, `AIResponses`) and seeds the 3 banking products.
+This creates all 9 tables (`Users`, `CustomerProfiles`, `BankingProducts`, `Applications`, `KYCDocuments`, `Notifications`, `SupportTickets`, `SupportTicketMessages`, `AIResponses`) and seeds the 3 banking products.
+
+For an existing database created before agent replies were added, run [`database/migrations/001_create_support_ticket_messages.sql`](database/migrations/001_create_support_ticket_messages.sql).
 
 ### 3. Configure Backend Environment Variables
 
@@ -151,7 +155,7 @@ dotnet test
 | **KYC** | `KycDocumentsController` | `POST /api/KycDocuments/upload`, `GET /api/KycDocuments`, `GET /api/KycDocuments/user/{userId}`, `GET /api/KycDocuments/{id}/file`, `PUT /api/KycDocuments/{id}/status` |
 | **Notifications** | `NotificationsController` | `GET /api/Notifications/user/{userId}`, `PUT /api/Notifications/user/{userId}/{id}/read` |
 | **Users (Agent)** | `UsersController` | `GET /api/Users`, `PUT /api/Users/{userId}/status` |
-| **Support Tickets** | `SupportTicketsController` | `POST /api/SupportTickets`, `GET /api/SupportTickets/user/{userId}`, `GET /api/SupportTickets`, `GET /api/SupportTickets/{id}`, `PUT /api/SupportTickets/{id}/assign`, `PUT /api/SupportTickets/{id}/status` |
+| **Support Tickets** | `SupportTicketsController` | `POST /api/SupportTickets`, `GET /api/SupportTickets/user/{userId}`, `GET /api/SupportTickets`, `GET /api/SupportTickets/{id}`, `POST /api/SupportTickets/{id}/messages`, `PUT /api/SupportTickets/{id}/assign`, `PUT /api/SupportTickets/{id}/status` |
 | **AI Assistant (Agent)** | `SupportTicketAiController` | `POST /api/SupportTickets/{id}/ai/analyze`, `/summarize`, `/suggested-response`, `/sentiment`, `/next-best-actions` |
 
 ---

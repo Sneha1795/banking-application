@@ -123,6 +123,20 @@
 
               <p class="ticket-desc">{{ ticket.description }}</p>
 
+              @if (ticket.messages?.length) {
+                <div class="customer-replies" aria-label="Support replies">
+                  @for (message of ticket.messages ?? []; track message.messageId) {
+                    <article class="customer-reply">
+                      <div class="ticket-meta">
+                        <strong>Support team</strong>
+                        <span>{{ message.createdAt | date: 'short' }}</span>
+                      </div>
+                      <p>{{ message.message }}</p>
+                    </article>
+                  }
+                </div>
+              }
+
               <div class="ticket-meta">
                 @if (ticket.applicationNumber) {
                   <span>Application: {{ ticket.applicationNumber }}</span>

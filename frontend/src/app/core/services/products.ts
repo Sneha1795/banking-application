@@ -1,57 +1,29 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable, catchError, of, throwError } from 'rxjs';
 import { Product } from '../models/products.models';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ProductsService {
+  private readonly apiUrl = 'http://localhost:5092/api/products';
 
-  private products: Product[] = [
-    {
-      id: 'savings',
-      name: 'Savings Account',
-      category: 'Deposit Account',
-      description: 'A secure account to save your money while earning interest.',
-      icon: 'savings',
-      features: [
-        'Competitive interest rates',
-        'Easy online banking',
-        'No complicated paperwork',
-      ],
-    },
-    {
-      id: 'personal-loan',
-      name: 'Personal Loan',
-      category: 'Loan',
-      description: 'Get financial support for your personal needs with flexible repayment options.',
-      icon: 'payments',
-      features: [
-        'Flexible repayment tenure',
-        'Quick application process',
-        'Minimal documentation',
-      ],
-    },
-    {
-      id: 'credit-card',
-      name: 'Credit Card',
-      category: 'Credit',
-      description: 'Enjoy convenient payments and manage your everyday expenses.',
-      icon: 'credit_card',
-      features: [
-        'Cashless transactions',
-        'Online payment convenience',
-        'Transaction tracking',
-      ],
-    },
-  ];
+  constructor(private http: HttpClient) {}
 
   getProducts(): Observable<Product[]> {
-    return of(this.products);
+    return this.http.get<Product[]>(this.apiUrl);
   }
 
   getProductById(id: string): Observable<Product | undefined> {
-    const product = this.products.find((item) => item.id === id);
-    return of(product);
+    return this.http.get<Product>(`${this.apiUrl}/${encodeURIComponent(id)}`).pipe(
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          return of(undefined);
+        }
+
+        return throwError(() => error);
+      }),
+    );
   }
 }

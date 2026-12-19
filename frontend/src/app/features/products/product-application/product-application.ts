@@ -1,5 +1,5 @@
 
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -17,6 +17,8 @@ import { Product } from '../../../core/models/products.models';
 export class ProductApplication implements OnInit {
 
   product?: Product;
+  isLoadingProduct = true;
+  productLoadError = false;
 
   maxDate = new Date().toISOString().split('T')[0];
 
@@ -44,17 +46,30 @@ export class ProductApplication implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private productsService: ProductsService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
 
-    if (id) {
-      this.productsService.getProductById(id).subscribe(data => {
-        this.product = data;
-      });
+    if (!id) {
+      this.isLoadingProduct = false;
+      return;
     }
+
+    this.productsService.getProductById(id).subscribe({
+      next: (data) => {
+        this.product = data;
+        this.isLoadingProduct = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.productLoadError = true;
+        this.isLoadingProduct = false;
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   submitApplication(form: NgForm): void {

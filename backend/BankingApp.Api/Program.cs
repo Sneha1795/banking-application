@@ -52,7 +52,15 @@ builder.Services.AddAntiforgery(options =>
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddScoped<ILocalFileStorageService, LocalFileStorageService>();
+var useS3Storage = !string.IsNullOrWhiteSpace(builder.Configuration["AWS_S3_BUCKET"]);
+if (useS3Storage)
+{
+    builder.Services.AddScoped<ILocalFileStorageService, S3FileStorageService>();
+}
+else
+{
+    builder.Services.AddScoped<ILocalFileStorageService, LocalFileStorageService>();
+}
 builder.Services.AddSingleton<IAiInputValidator, AiInputValidator>();
 builder.Services.AddSingleton<IAiPromptBuilder, AiPromptBuilder>();
 builder.Services.AddHttpClient<IAiCompletionClient, GroqAiCompletionClient>();

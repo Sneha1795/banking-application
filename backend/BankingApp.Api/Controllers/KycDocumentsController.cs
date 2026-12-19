@@ -266,46 +266,30 @@ public class KycDocumentsController : ControllerBase
             });
         }
 
-        var uploadFolder = Path.GetFullPath(
-            Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "Uploads",
-                "KYC"
-            )
-        );
+        try
+        {
+            var stream = await _fileStorage.OpenReadAsync(document.FileUrl);
+            if (stream is null)
+            {
+                return NotFound(new
+                {
+                    message = "Document file not found in storage."
+                });
+            }
 
-        var filePath = Path.GetFullPath(
-            Path.Combine(
-                Directory.GetCurrentDirectory(),
-                document.FileUrl
-            )
-        );
-
-        var allowedFolder = uploadFolder + Path.DirectorySeparatorChar;
-
-        if (!filePath.StartsWith(
-            allowedFolder,
-            StringComparison.OrdinalIgnoreCase))
+            return File(
+                stream,
+                document.ContentType,
+                document.FileName
+            );
+        }
+        catch (InvalidOperationException)
         {
             return BadRequest(new
             {
                 message = "Invalid document file path."
             });
         }
-
-        if (!System.IO.File.Exists(filePath))
-        {
-            return NotFound(new
-            {
-                message = "Document file not found in storage."
-            });
-        }
-
-        return PhysicalFile(
-            filePath,
-            document.ContentType,
-            document.FileName
-        );
     }
 
     // PUT: api/KycDocuments/{documentId}/status

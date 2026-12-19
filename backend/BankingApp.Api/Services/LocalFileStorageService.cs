@@ -33,7 +33,34 @@ public class LocalFileStorageService : ILocalFileStorageService
             .Replace("\\", "/");
     }
 
+    public Task<Stream?> OpenReadAsync(string fileUrl)
+    {
+        var filePath = ResolveSafeLocalPath(fileUrl);
+        if (!File.Exists(filePath))
+        {
+            return Task.FromResult<Stream?>(null);
+        }
+
+        Stream stream = new FileStream(
+            filePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read);
+        return Task.FromResult<Stream?>(stream);
+    }
+
     public Task DeleteFileAsync(string fileUrl)
+    {
+        var filePath = ResolveSafeLocalPath(fileUrl);
+        if (File.Exists(filePath))
+        {
+            File.Delete(filePath);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private string ResolveSafeLocalPath(string fileUrl)
     {
         var uploadFolder = Path.GetFullPath(
             Path.Combine(_environment.ContentRootPath, "Uploads", "KYC")
@@ -52,11 +79,6 @@ public class LocalFileStorageService : ILocalFileStorageService
             throw new InvalidOperationException("Invalid file path.");
         }
 
-        if (File.Exists(filePath))
-        {
-            File.Delete(filePath);
-        }
-
-        return Task.CompletedTask;
+        return filePath;
     }
 }

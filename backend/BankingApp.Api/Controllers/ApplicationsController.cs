@@ -82,6 +82,20 @@ public class ApplicationsController : ControllerBase
 
         UpdateMissingProfileDetails(user.Profile, request);
 
+        var userKycDocs = await _db.KYCDocuments
+            .Where(d => d.UserId == userId.Value)
+            .ToListAsync();
+
+        var hasUploadedKyc = userKycDocs.Any(d => d.Status != "Rejected");
+        var isKycVerified = userKycDocs.Any(d => d.Status == "Verified")
+            && !userKycDocs.Any(d => d.Status == "Pending");
+
+        var initialStatus = !hasUploadedKyc
+            ? "Submitted"
+            : isKycVerified
+                ? "In Review"
+                : "KYC Pending";
+
         var applicationNumber = await GenerateApplicationNumberAsync();
         var now = DateTime.UtcNow;
 
@@ -97,7 +111,7 @@ public class ApplicationsController : ControllerBase
             LoanTenure = CleanOptionalValue(request.LoanTenure),
             LoanPurpose = CleanOptionalValue(request.LoanPurpose),
             CardType = CleanOptionalValue(request.CardType),
-            Status = "Submitted",
+            Status = initialStatus,
             SubmittedAt = now
         };
 
@@ -114,6 +128,20 @@ public class ApplicationsController : ControllerBase
             IsRead = false,
             CreatedAt = now
         });
+
+        if (!hasUploadedKyc)
+        {
+            _db.Notifications.Add(new Notification
+            {
+                UserId = userId.Value,
+                ApplicationId = application.ApplicationId,
+                Title = "KYC Documents Required",
+                Message = $"Please upload your KYC documents for application {application.ApplicationNumber} to proceed past KYC verification.",
+                Type = "KYC",
+                IsRead = false,
+                CreatedAt = now
+            });
+        }
 
         await _db.SaveChangesAsync();
 
@@ -150,20 +178,30 @@ public class ApplicationsController : ControllerBase
     }
 
     // PUT: api/Applications/{applicationId}/status
-    // Approve or reject an application
+    // Update an application's stage/status (enforces verified KYC before Stage 3+)
     [HttpPut("{applicationId}/status")]
     public async Task<IActionResult> UpdateApplicationStatus(
         int applicationId,
         [FromBody] ApplicationStatusUpdateRequest request)
     {
-        var newStatus = request.Status.Trim();
+        var requestedStatus = request.Status.Trim();
+        var allowedStatuses = new[]
+        {
+            "Submitted",
+            "KYC Pending",
+            "In Review",
+            "Approved",
+            "Rejected"
+        };
 
-        if (!newStatus.Equals("Approved", StringComparison.OrdinalIgnoreCase) &&
-            !newStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase))
+        var normalizedStatus = allowedStatuses.FirstOrDefault(
+            s => s.Equals(requestedStatus, StringComparison.OrdinalIgnoreCase));
+
+        if (normalizedStatus is null)
         {
             return BadRequest(new
             {
-                message = "Status must be either Approved or Rejected."
+                message = "Status must be Submitted, KYC Pending, In Review, Approved, or Rejected."
             });
         }
 
@@ -179,11 +217,35 @@ public class ApplicationsController : ControllerBase
             });
         }
 
-        application.Status = newStatus.Equals(
-            "Approved", StringComparison.OrdinalIgnoreCase)
-                ? "Approved"
-                : "Rejected";
+        if (normalizedStatus is "In Review" or "Approved")
+        {
+            var kycDocs = await _db.KYCDocuments
+                .Where(d =>
+                    d.UserId == application.UserId &&
+                    (d.ApplicationId == null || d.ApplicationId == application.ApplicationId))
+                .ToListAsync();
 
+            if (kycDocs.Count == 0)
+            {
+                return BadRequest(new
+                {
+                    message = "Cannot move application past KYC verification: no KYC documents have been uploaded."
+                });
+            }
+
+            var hasVerifiedDoc = kycDocs.Any(d => d.Status == "Verified");
+            var hasPendingDoc = kycDocs.Any(d => d.Status == "Pending");
+
+            if (!hasVerifiedDoc || hasPendingDoc)
+            {
+                return BadRequest(new
+                {
+                    message = "Cannot move application past KYC verification: KYC documents must be verified first."
+                });
+            }
+        }
+
+        application.Status = normalizedStatus;
         application.Remarks = request.Remarks?.Trim();
         application.UpdatedAt = DateTime.UtcNow;
 
@@ -192,7 +254,7 @@ public class ApplicationsController : ControllerBase
             UserId = application.UserId,
             ApplicationId = application.ApplicationId,
             Title = "Application Status Updated",
-            Message = $"Your application {application.ApplicationNumber} has been {application.Status.ToLowerInvariant()}.",
+            Message = $"Your application {application.ApplicationNumber} is now {application.Status}.",
             Type = "Application",
             IsRead = false,
             CreatedAt = DateTime.UtcNow
@@ -204,7 +266,7 @@ public class ApplicationsController : ControllerBase
 
         return Ok(new
         {
-            message = $"Application {application.Status.ToLowerInvariant()} successfully.",
+            message = $"Application updated to {application.Status} successfully.",
             applicationId = application.ApplicationId,
             applicationNumber = application.ApplicationNumber,
             status = application.Status

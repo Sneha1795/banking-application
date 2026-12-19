@@ -61,6 +61,19 @@ public class AuthController : ControllerBase
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
+
+        _db.Notifications.Add(new Notification
+        {
+            UserId = user.UserId,
+            ApplicationId = null,
+            Title = "KYC Verification Required",
+            Message = "Welcome to MyBank! Please upload your KYC documents to verify your identity.",
+            Type = "KYC",
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _db.SaveChangesAsync();
         await SignInUserAsync(user);
 
         return CreatedAtAction(nameof(Register), new AuthResponse

@@ -1,15 +1,16 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, catchError, of, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { Product } from '../models/products.models';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ProductsService {
-  private readonly apiUrl = 'http://localhost:5092/api/products';
+  private readonly apiUrl = `${environment.apiUrl}/products`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getProducts(): Observable<Product[]> {
     return this.http.get<Product[]>(this.apiUrl);

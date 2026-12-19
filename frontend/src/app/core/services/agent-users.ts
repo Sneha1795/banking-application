@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface AgentUserSummary {
   userId: number;
@@ -24,9 +25,9 @@ export interface UpdateUserStatusResponse {
 
 @Injectable({ providedIn: 'root' })
 export class AgentUsersService {
-  private readonly apiUrl = 'http://localhost:5092/api/Users';
+  private readonly apiUrl = `${environment.apiUrl}/Users`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getUsers(role?: string, search?: string): Observable<AgentUserSummary[]> {
     let params = new HttpParams();

@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface CreateApplicationRequest {
   productCode: string;
@@ -62,9 +63,9 @@ export interface UpdateApplicationStatusResponse {
   providedIn: 'root',
 })
 export class ApplicationsService {
-  private readonly apiUrl = 'http://localhost:5092/api';
+  private readonly apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   submitApplication(
     request: CreateApplicationRequest,

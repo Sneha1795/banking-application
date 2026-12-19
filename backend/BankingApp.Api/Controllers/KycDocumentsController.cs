@@ -128,6 +128,17 @@ public class KycDocumentsController : ControllerBase
             };
 
             _db.KYCDocuments.Add(document);
+
+            var stage1Applications = await _db.Applications
+                .Where(a => a.UserId == request.UserId && a.Status == "Submitted")
+                .ToListAsync();
+
+            foreach (var app in stage1Applications)
+            {
+                app.Status = "KYC Pending";
+                app.UpdatedAt = DateTime.UtcNow;
+            }
+
             await _db.SaveChangesAsync();
 
             return Ok(new
@@ -242,5 +253,145 @@ public class KycDocumentsController : ControllerBase
             document.ContentType,
             document.FileName
         );
+    }
+
+    // PUT: api/KycDocuments/{documentId}/status
+    // Verify or reject an uploaded KYC document
+    [HttpPut("{documentId}/status")]
+    public async Task<IActionResult> UpdateDocumentStatus(
+        int documentId,
+        [FromBody] KycStatusUpdateRequest request)
+    {
+        var requestedStatus = request.Status.Trim();
+        string normalizedStatus;
+
+        if (requestedStatus.Equals("Verified", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedStatus = "Verified";
+        }
+        else if (requestedStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase))
+        {
+            normalizedStatus = "Rejected";
+        }
+        else
+        {
+            return BadRequest(new
+            {
+                message = "Status must be either Verified or Rejected."
+            });
+        }
+
+        var document = await _db.KYCDocuments
+            .FirstOrDefaultAsync(d => d.DocumentId == documentId);
+
+        if (document is null)
+        {
+            return NotFound(new
+            {
+                message = "KYC document not found."
+            });
+        }
+
+        var now = DateTime.UtcNow;
+        document.Status = normalizedStatus;
+
+        if (normalizedStatus == "Verified")
+        {
+            document.VerifiedAt = now;
+            document.RejectionReason = null;
+        }
+        else
+        {
+            document.VerifiedAt = null;
+            document.RejectionReason = string.IsNullOrWhiteSpace(request.RejectionReason)
+                ? null
+                : request.RejectionReason.Trim();
+        }
+
+        var notificationMessage = normalizedStatus == "Verified"
+            ? $"Your {document.DocumentType} has been verified."
+            : string.IsNullOrWhiteSpace(document.RejectionReason)
+                ? $"Your {document.DocumentType} was rejected. Please upload a valid document."
+                : $"Your {document.DocumentType} was rejected: {document.RejectionReason}";
+
+        _db.Notifications.Add(new Notification
+        {
+            UserId = document.UserId,
+            ApplicationId = document.ApplicationId,
+            Title = $"KYC Document {normalizedStatus}",
+            Message = notificationMessage,
+            Type = "KYC",
+            IsRead = false,
+            CreatedAt = now
+        });
+
+        await _db.SaveChangesAsync();
+
+        var userKycDocs = await _db.KYCDocuments
+            .Where(d => d.UserId == document.UserId)
+            .ToListAsync();
+
+        var hasVerifiedDoc = userKycDocs.Any(d => d.Status == "Verified");
+        var hasPendingDoc = userKycDocs.Any(d => d.Status == "Pending");
+        var hasAnyUploadedDoc = userKycDocs.Any(d => d.Status != "Rejected");
+
+        if (hasVerifiedDoc && !hasPendingDoc)
+        {
+            var readyApplications = await _db.Applications
+                .Where(a =>
+                    a.UserId == document.UserId &&
+                    (a.Status == "Submitted" || a.Status == "KYC Pending"))
+                .ToListAsync();
+
+            foreach (var app in readyApplications)
+            {
+                app.Status = "In Review";
+                app.UpdatedAt = now;
+
+                _db.Notifications.Add(new Notification
+                {
+                    UserId = document.UserId,
+                    ApplicationId = app.ApplicationId,
+                    Title = "Application In Review",
+                    Message = $"Your application {app.ApplicationNumber} has passed KYC verification and is now In Review.",
+                    Type = "Application",
+                    IsRead = false,
+                    CreatedAt = now
+                });
+            }
+
+            if (readyApplications.Count > 0)
+            {
+                await _db.SaveChangesAsync();
+            }
+        }
+        else if (!hasAnyUploadedDoc)
+        {
+            var kycPendingApplications = await _db.Applications
+                .Where(a => a.UserId == document.UserId && a.Status == "KYC Pending")
+                .ToListAsync();
+
+            foreach (var app in kycPendingApplications)
+            {
+                app.Status = "Submitted";
+                app.UpdatedAt = now;
+            }
+
+            if (kycPendingApplications.Count > 0)
+            {
+                await _db.SaveChangesAsync();
+            }
+        }
+
+        return Ok(new
+        {
+            message = $"KYC document {normalizedStatus.ToLowerInvariant()} successfully.",
+            documentId = document.DocumentId,
+            userId = document.UserId,
+            documentType = document.DocumentType,
+            status = document.Status,
+            verifiedAt = document.VerifiedAt,
+            rejectionReason = document.RejectionReason
+        });
     }
 }

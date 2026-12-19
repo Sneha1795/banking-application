@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ProductsService } from '../../../core/services/products';
 import { Product } from '../../../core/models/products.models';
@@ -11,19 +11,41 @@ import { Product } from '../../../core/models/products.models';
 })
 export class ProductDetails implements OnInit {
   product?: Product;
+  isLoading = true;
+  hasLoadError = false;
+  private productId?: string;
 
   constructor(
     private route: ActivatedRoute,
-    private productsService: ProductsService
+    private productsService: ProductsService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
+    this.productId = this.route.snapshot.paramMap.get('id') ?? undefined;
+    this.loadProduct();
+  }
 
-    if (id) {
-      this.productsService.getProductById(id).subscribe((data) => {
-        this.product = data;
-      });
+  loadProduct(): void {
+    if (!this.productId) {
+      this.isLoading = false;
+      return;
     }
+
+    this.isLoading = true;
+    this.hasLoadError = false;
+
+    this.productsService.getProductById(this.productId).subscribe({
+      next: (data) => {
+        this.product = data;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.hasLoadError = true;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+    });
   }
 }

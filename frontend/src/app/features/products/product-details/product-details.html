@@ -1,4 +1,11 @@
-@if (product) {
+@if (isLoading) {
+  <p role="status">Loading product details...</p>
+} @else if (hasLoadError) {
+  <div role="alert">
+    <p>Unable to load product details. Please try again.</p>
+    <button type="button" (click)="loadProduct()">Try Again</button>
+  </div>
+} @else if (product) {
   <div class="details-page">
     <a routerLink="/products" class="back-link">← Back to Products</a>
 

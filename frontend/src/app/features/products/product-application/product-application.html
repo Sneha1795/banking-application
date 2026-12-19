@@ -1,7 +1,13 @@
 
+@if (isLoadingProduct) {
+  <p role="status">Loading product...</p>
+} @else if (productLoadError) {
+  <div role="alert">
+    <p>Unable to load this product. Please try again.</p>
+    <a routerLink="/products">Back to Products</a>
+  </div>
+} @else if (product) {
 <div class="application-container">
-
-  @if (product) {
 
     <div class="application-card">
 
@@ -102,6 +108,7 @@
           </div>
 
         </div>
+
 
 
         <div class="section-heading">
@@ -320,13 +327,7 @@
 
     </div>
 
-  } @else {
-
-    <div class="not-found">
-      <h2>Product not found</h2>
-      <a routerLink="/products">Back to Products</a>
-    </div>
-
-  }
-
 </div>
+} @else {
+  <p>Product not found.</p>
+}

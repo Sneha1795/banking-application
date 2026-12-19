@@ -1,5 +1,5 @@
-
 import { Routes } from '@angular/router';
+import { agentGuard, customerGuard } from './core/guards/auth.guard';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -14,10 +14,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/auth/register/register').then((m) => m.Register),
   },
+  {
+    path: 'agent',
+    canActivate: [agentGuard],
+    loadComponent: () =>
+      import('./features/agent/agent-home/agent-home').then((m) => m.AgentHome),
+  },
 
   {
     path: '',
     component: Shell,
+    canActivate: [customerGuard],
     children: [
       {
         path: 'dashboard',
@@ -32,8 +39,8 @@ export const routes: Routes = [
       {
         path: 'products',
         loadComponent: () =>
-        import('./features/products/products-list/products-list')
-        .then((m) => m.ProductsList),
+          import('./features/products/products-list/products-list')
+            .then((m) => m.ProductsList),
       },
       {
         path: 'products/:id/apply',
@@ -44,32 +51,32 @@ export const routes: Routes = [
       {
         path: 'products/:id',
         loadComponent: () =>
-        import('./features/products/product-details/product-details')
-        .then((m) => m.ProductDetails),
+          import('./features/products/product-details/product-details')
+            .then((m) => m.ProductDetails),
       },
       {
         path: 'kyc',
         loadComponent: () =>
-        import('./features/kyc/kyc-upload/kyc-upload')
-        .then((m) => m.KycUpload),
+          import('./features/kyc/kyc-upload/kyc-upload')
+            .then((m) => m.KycUpload),
       },
       {
-       path: 'tracking',
-       loadComponent: () =>
-       import('./features/tracking/application-tracking/application-tracking')
-       .then((m) => m.ApplicationTracking),
+        path: 'tracking',
+        loadComponent: () =>
+          import('./features/tracking/application-tracking/application-tracking')
+            .then((m) => m.ApplicationTracking),
       },
       {
-       path: 'notifications',
-       loadComponent: () =>
-       import('./features/notifications/notifications/notifications')
-       .then((m) => m.Notifications),
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notifications/notifications')
+            .then((m) => m.Notifications),
       },
       {
-       path: 'ai-assistant',
-       loadComponent: () =>
-       import('./features/ai-assistant/ai-assistant/ai-assistant')
-       .then((m) => m.AiAssistant),
+        path: 'help',
+        loadComponent: () =>
+          import('./features/support/get-help/get-help')
+            .then((m) => m.GetHelp),
       },
     ],
   },

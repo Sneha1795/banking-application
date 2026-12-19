@@ -31,7 +31,7 @@ export class Shell implements OnInit {
     { label: 'Products', icon: 'account_balance', link: '/products' },
     { label: 'KYC Documents', icon: 'upload_file', link: '/kyc' },
     { label: 'Track Applications', icon: 'track_changes', link: '/tracking' },
-    { label: 'AI Assistant', icon: 'smart_toy', link: '/ai-assistant' },
+    { label: 'Get Help', icon: 'help_outline', link: '/help' },
   ];
 
   constructor(private router: Router) {}
@@ -55,6 +55,16 @@ export class Shell implements OnInit {
 
   goToNotifications() {
     this.router.navigate(['/notifications']);
+  }
+
+  logout() {
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/']),
+      error: () => {
+        this.authService.clearSession();
+        this.router.navigate(['/']);
+      },
+    });
   }
 
   private refreshNotifications(): void {

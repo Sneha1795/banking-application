@@ -1,0 +1,138 @@
+<div class="help-page">
+  <div class="page-header">
+    <h1>Get Help</h1>
+    <p class="subtitle">
+      Submit a support ticket and our support team will assist you shortly.
+    </p>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner" role="alert">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <div class="help-grid">
+    <section class="ticket-form-card">
+      <h2>Create Support Ticket</h2>
+
+      <form #ticketForm="ngForm" (ngSubmit)="submitTicket(ticketForm)">
+        <div class="form-group">
+          <label for="ticketSubject">Subject *</label>
+          <input
+            id="ticketSubject"
+            type="text"
+            name="subject"
+            [(ngModel)]="subject"
+            required
+            maxlength="200"
+            placeholder="e.g., Issue with KYC verification"
+            [disabled]="userId === null || isSubmitting"
+            #subjectField="ngModel"
+          />
+          @if (subjectField.invalid && subjectField.touched) {
+            <small>Please enter a subject.</small>
+          }
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ticketApplication">Related Application (Optional)</label>
+            <select
+              id="ticketApplication"
+              name="selectedApplicationId"
+              [(ngModel)]="selectedApplicationId"
+              [disabled]="userId === null || isSubmitting"
+            >
+              <option [ngValue]="null">General Inquiry</option>
+              @for (app of applications; track app.applicationId) {
+                <option [ngValue]="app.applicationId">
+                  {{ app.applicationNumber }} - {{ app.productName }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="ticketPriority">Priority</label>
+            <select
+              id="ticketPriority"
+              name="priority"
+              [(ngModel)]="priority"
+              [disabled]="userId === null || isSubmitting"
+            >
+              @for (item of priorities; track item) {
+                <option [value]="item">{{ item }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ticketDescription">Description *</label>
+          <textarea
+            id="ticketDescription"
+            name="description"
+            [(ngModel)]="description"
+            required
+            rows="5"
+            placeholder="Describe your issue in detail..."
+            [disabled]="userId === null || isSubmitting"
+            #descriptionField="ngModel"
+          ></textarea>
+          @if (descriptionField.invalid && descriptionField.touched) {
+            <small>Please describe your issue.</small>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="submit-btn"
+          [disabled]="userId === null || isSubmitting"
+        >
+          {{ isSubmitting ? 'Submitting...' : 'Submit Ticket' }}
+        </button>
+      </form>
+    </section>
+
+    <section class="tickets-list-card">
+      <h2>Your Support Tickets</h2>
+
+      @if (isLoadingTickets) {
+        <p class="muted">Loading your support tickets...</p>
+      } @else if (tickets.length === 0) {
+        <p class="muted">You haven't submitted any support tickets yet.</p>
+      } @else {
+        <div class="ticket-list">
+          @for (ticket of tickets; track ticket.ticketId) {
+            <article class="ticket-item">
+              <div class="ticket-top">
+                <div>
+                  <span class="ticket-id">#{{ ticket.ticketId }}</span>
+                  <h3>{{ ticket.subject }}</h3>
+                </div>
+                <div class="badges">
+                  <span class="badge" [ngClass]="getPriorityClass(ticket.priority)">
+                    {{ ticket.priority }}
+                  </span>
+                  <span class="badge" [ngClass]="getStatusClass(ticket.status)">
+                    {{ ticket.status }}
+                  </span>
+                </div>
+              </div>
+
+              <p class="ticket-desc">{{ ticket.description }}</p>
+
+              <div class="ticket-meta">
+                @if (ticket.applicationNumber) {
+                  <span>Application: {{ ticket.applicationNumber }}</span>
+                }
+                <span>Created: {{ ticket.createdAt | date: 'medium' }}</span>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</div>

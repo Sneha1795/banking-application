@@ -3,6 +3,7 @@ using BankingApp.Api.Data;
 using BankingApp.Api.DTOs;
 using BankingApp.Api.Models;
 using BankingApp.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -258,6 +259,7 @@ public class KycDocumentsController : ControllerBase
     // PUT: api/KycDocuments/{documentId}/status
     // Verify or reject an uploaded KYC document
     [HttpPut("{documentId}/status")]
+    [Authorize(Roles = "SupportAgent")]
     public async Task<IActionResult> UpdateDocumentStatus(
         int documentId,
         [FromBody] KycStatusUpdateRequest request)

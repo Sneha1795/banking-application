@@ -1,6 +1,7 @@
 using BankingApp.Api.Data;
 using BankingApp.Api.DTOs;
 using BankingApp.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -154,6 +155,7 @@ public class SupportTicketsController : ControllerBase
     // GET: api/SupportTickets
     // Retrieve all tickets for support agents
     [HttpGet]
+    [Authorize(Roles = "SupportAgent")]
     public async Task<IActionResult> GetAllTickets(
         [FromQuery] string? status = null,
         [FromQuery] string? priority = null,
@@ -248,6 +250,7 @@ public class SupportTicketsController : ControllerBase
     // PUT: api/SupportTickets/{ticketId}/assign
     // Assign a ticket to a support agent
     [HttpPut("{ticketId}/assign")]
+    [Authorize(Roles = "SupportAgent")]
     public async Task<IActionResult> AssignTicket(
         int ticketId,
         [FromBody] AssignSupportTicketRequest request)
@@ -297,6 +300,7 @@ public class SupportTicketsController : ControllerBase
     // PUT: api/SupportTickets/{ticketId}/status
     // Update ticket status and priority
     [HttpPut("{ticketId}/status")]
+    [Authorize(Roles = "SupportAgent")]
     public async Task<IActionResult> UpdateTicketStatus(
         int ticketId,
         [FromBody] UpdateSupportTicketStatusRequest request)

@@ -72,6 +72,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+await DatabaseSeeder.SeedDefaultAgentAsync(app.Services, app.Configuration, app.Logger);
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

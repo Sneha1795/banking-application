@@ -1,0 +1,51 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export type TicketPriority = 'Low' | 'Medium' | 'High';
+
+export interface CreateSupportTicketRequest {
+  userId: number;
+  applicationId: number | null;
+  subject: string;
+  description: string;
+  priority: TicketPriority;
+}
+
+export interface SupportTicketItem {
+  ticketId: number;
+  userId: number;
+  customerEmail: string;
+  customerName: string;
+  applicationId: number | null;
+  applicationNumber: string | null;
+  assignedAgentId: number | null;
+  assignedAgentEmail: string | null;
+  subject: string;
+  description: string;
+  status: string;
+  priority: string;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class SupportTicketsService {
+  private readonly apiUrl = 'http://localhost:5092/api/SupportTickets';
+
+  constructor(private http: HttpClient) {}
+
+  createTicket(
+    request: CreateSupportTicketRequest,
+  ): Observable<SupportTicketItem> {
+    return this.http.post<SupportTicketItem>(this.apiUrl, request, {
+      withCredentials: true,
+    });
+  }
+
+  getUserTickets(userId: number): Observable<SupportTicketItem[]> {
+    return this.http.get<SupportTicketItem[]>(`${this.apiUrl}/user/${userId}`, {
+      withCredentials: true,
+    });
+  }
+}

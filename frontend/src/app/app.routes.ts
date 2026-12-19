@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { agentGuard, customerGuard } from './core/guards/auth.guard';
+import { AgentShell } from './layout/agent-shell/agent-shell';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -16,9 +17,42 @@ export const routes: Routes = [
   },
   {
     path: 'agent',
+    component: AgentShell,
     canActivate: [agentGuard],
-    loadComponent: () =>
-      import('./features/agent/agent-home/agent-home').then((m) => m.AgentHome),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'users' },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/agent/agent-users/agent-users').then((m) => m.AgentUsers),
+      },
+      {
+        path: 'applications',
+        loadComponent: () =>
+          import('./features/agent/agent-applications/agent-applications')
+            .then((m) => m.AgentApplications),
+      },
+      {
+        path: 'kyc',
+        data: {
+          title: 'KYC Review',
+          description: 'KYC document verification workspace (Member 2).',
+        },
+        loadComponent: () =>
+          import('./features/agent/agent-coming-soon/agent-coming-soon')
+            .then((m) => m.AgentComingSoon),
+      },
+      {
+        path: 'tickets',
+        data: {
+          title: 'Support Tickets & AI Assistant',
+          description: 'Customer support tickets and AI assistant workspace (Member 2).',
+        },
+        loadComponent: () =>
+          import('./features/agent/agent-coming-soon/agent-coming-soon')
+            .then((m) => m.AgentComingSoon),
+      },
+    ],
   },
 
   {

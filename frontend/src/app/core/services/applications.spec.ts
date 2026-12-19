@@ -100,4 +100,51 @@ describe('ApplicationsService', () => {
 
     expect(response).toEqual(items);
   });
+
+  it('fetches all applications for support agents', () => {
+    let response: unknown;
+
+    service.getAllApplications().subscribe((result) => {
+      response = result;
+    });
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5092/api/Applications',
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush([]);
+
+    expect(response).toEqual([]);
+  });
+
+  it('updates application status with optional remarks', () => {
+    let response: unknown;
+
+    service
+      .updateApplicationStatus(4, 'Approved', 'All checks passed')
+      .subscribe((result) => {
+        response = result;
+      });
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5092/api/Applications/4/status',
+    );
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.withCredentials).toBe(true);
+    expect(request.request.body).toEqual({
+      status: 'Approved',
+      remarks: 'All checks passed',
+    });
+    request.flush({
+      message: 'Application updated to Approved successfully.',
+      applicationId: 4,
+      applicationNumber: 'APP1004',
+      status: 'Approved',
+    });
+
+    expect(response).toEqual(
+      expect.objectContaining({ status: 'Approved', applicationNumber: 'APP1004' }),
+    );
+  });
 });

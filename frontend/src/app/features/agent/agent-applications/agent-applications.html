@@ -1,0 +1,95 @@
+<div class="agent-page">
+  <div class="page-header">
+    <div>
+      <h1>Applications Management</h1>
+      <p class="subtitle">
+        Review customer product applications and approve or reject verified applications.
+      </p>
+    </div>
+
+    <button type="button" class="refresh-btn" (click)="loadApplications()" [disabled]="isLoading">
+      Refresh
+    </button>
+  </div>
+
+  <div class="filter-bar">
+    @for (filter of filters; track filter) {
+      <button
+        type="button"
+        class="filter-btn"
+        [class.active]="activeFilter === filter"
+        (click)="activeFilter = filter"
+      >
+        {{ filter }}
+      </button>
+    }
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-banner" role="alert">{{ errorMessage }}</div>
+  }
+
+  @if (isLoading) {
+    <p class="state-msg">Loading applications...</p>
+  } @else if (filteredApplications.length === 0) {
+    <p class="state-msg">No applications found for this filter.</p>
+  } @else {
+    <div class="cards-list">
+      @for (app of filteredApplications; track app.applicationId) {
+        <article class="app-card">
+          <div class="app-header">
+            <div>
+              <span class="app-num">{{ app.applicationNumber }}</span>
+              <h2>{{ app.productName }}</h2>
+              <p class="meta">
+                Customer: <strong>{{ app.customerEmail }}</strong> &middot;
+                Submitted: {{ app.submittedAt | date: 'medium' }}
+              </p>
+            </div>
+
+            <span class="badge" [ngClass]="getStatusClass(app.status)">
+              {{ app.status }}
+            </span>
+          </div>
+
+          <div class="app-actions">
+            <input
+              type="text"
+              class="remarks-input"
+              [(ngModel)]="remarksById[app.applicationId]"
+              placeholder="Optional remarks for customer..."
+              [disabled]="updatingApplicationId === app.applicationId"
+            />
+
+            <div class="btn-group">
+              <button
+                type="button"
+                class="btn review"
+                [disabled]="updatingApplicationId === app.applicationId || app.status === 'In Review'"
+                (click)="updateStatus(app, 'In Review')"
+              >
+                In Review
+              </button>
+              <button
+                type="button"
+                class="btn approve"
+                [disabled]="updatingApplicationId === app.applicationId || app.status === 'Approved'"
+                (click)="updateStatus(app, 'Approved')"
+              >
+                Approve
+              </button>
+              <button
+                type="button"
+                class="btn reject"
+                [disabled]="updatingApplicationId === app.applicationId || app.status === 'Rejected'"
+                (click)="updateStatus(app, 'Rejected')"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

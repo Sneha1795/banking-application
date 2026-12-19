@@ -3,9 +3,12 @@ using BankingApp.Api.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using DotNetEnv;
+using BankingApp.Api.Services.AI;
 
 var builder = WebApplication.CreateBuilder(args);
-
+Env.Load(Path.Combine(builder.Environment.ContentRootPath, ".env"));
+builder.Configuration.AddEnvironmentVariables();
 builder.Services.AddControllersWithViews();
 builder.Services.AddOpenApi();
 
@@ -50,6 +53,11 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<ILocalFileStorageService, LocalFileStorageService>();
+builder.Services.AddSingleton<IAiInputValidator, AiInputValidator>();
+builder.Services.AddSingleton<IAiPromptBuilder, AiPromptBuilder>();
+builder.Services.AddHttpClient<IAiCompletionClient, GroqAiCompletionClient>();
+builder.Services.AddSingleton<IAiResponseParser, AiResponseParser>();
+builder.Services.AddScoped<IAiSupportService, AiSupportService>();
 
 builder.Services.AddCors(options =>
 {

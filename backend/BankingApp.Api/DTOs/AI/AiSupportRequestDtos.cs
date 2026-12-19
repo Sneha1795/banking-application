@@ -52,6 +52,15 @@ public class AiTicketInputDto
 }
 
 /// <summary>
+/// Optional generation settings for an operation on an existing support ticket.
+/// </summary>
+public sealed class AiTicketOperationRequest
+{
+    [MaxLength(30)]
+    public string? ResponseTone { get; set; }
+}
+
+/// <summary>
 /// Provider-independent prompt representation passed to any future LLM client.
 /// </summary>
 public sealed record AiPrompt(

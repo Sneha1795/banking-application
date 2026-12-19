@@ -76,10 +76,6 @@ public sealed class AiSupportService : IAiSupportService
     {
         ArgumentNullException.ThrowIfNull(ticket);
 
-        var customerName = ticket.User?.Profile is not null
-            ? $"{ticket.User.Profile.FirstName} {ticket.User.Profile.LastName}".Trim()
-            : null;
-
         return new AiTicketInputDto
         {
             TicketId = ticket.TicketId > 0 ? ticket.TicketId : null,
@@ -87,7 +83,6 @@ public sealed class AiSupportService : IAiSupportService
             Description = ticket.Description,
             TicketStatus = ticket.Status,
             TicketPriority = ticket.Priority,
-            CustomerName = string.IsNullOrWhiteSpace(customerName) ? null : customerName,
             ProductName = ticket.Application?.BankingProduct?.Name,
             ApplicationStatus = ticket.Application?.Status,
             ResponseTone = responseTone,

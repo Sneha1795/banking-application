@@ -162,7 +162,7 @@ public class AiSupportServiceTests
         var mapped = service.MapFromSupportTicket(ticket, responseTone: "Formal");
 
         Assert.Equal(99, mapped.TicketId);
-        Assert.Equal("Jane Doe", mapped.CustomerName);
+        Assert.Null(mapped.CustomerName);
         Assert.Equal("Credit Card", mapped.ProductName);
         Assert.Equal("Approved", mapped.ApplicationStatus);
         Assert.Equal("Formal", mapped.ResponseTone);

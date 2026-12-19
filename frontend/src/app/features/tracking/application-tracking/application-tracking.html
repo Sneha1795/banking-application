@@ -4,53 +4,81 @@
     Monitor the progress of your banking applications.
   </p>
 
-  @for (app of applications; track app.id) {
-    <div class="application-card">
-      <div class="application-header">
-        <div>
-          <h2>{{ app.productName }}</h2>
-          <p class="application-id">Application ID: {{ app.id }}</p>
-          <p class="date">Submitted on: {{ app.submittedDate }}</p>
-        </div>
-
-        <span class="status" [class]="app.status.toLowerCase().replace(' ', '-')">
-          {{ app.status }}
-        </span>
-      </div>
-
-      @if (app.status !== 'Rejected') {
-        <div class="timeline">
-          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 1">
-            <div class="step-circle">1</div>
-            <span>Submitted</span>
-          </div>
-
-          <div class="timeline-line" [class.completed]="getProgress(app.status) >= 2"></div>
-
-          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 2">
-            <div class="step-circle">2</div>
-            <span>KYC</span>
-          </div>
-
-          <div class="timeline-line" [class.completed]="getProgress(app.status) >= 3"></div>
-
-          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 3">
-            <div class="step-circle">3</div>
-            <span>In Review</span>
-          </div>
-
-          <div class="timeline-line" [class.completed]="getProgress(app.status) >= 4"></div>
-
-          <div class="timeline-step" [class.completed]="getProgress(app.status) >= 4">
-            <div class="step-circle">4</div>
-            <span>Approved</span>
-          </div>
-        </div>
-      } @else {
-        <p class="rejected-message">
-          This application was rejected. Please contact support for more information.
-        </p>
-      }
+  @if (isLoading) {
+    <div class="state-card" role="status">
+      <h2>Loading applications...</h2>
+      <p>Please wait while we fetch your banking applications.</p>
     </div>
+  } @else if (errorMessage) {
+    <div class="error-banner" role="alert">
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="retry-button" (click)="loadApplications()">
+        Try again
+      </button>
+    </div>
+  } @else {
+    @for (app of applications; track app.applicationNumber) {
+      <div class="application-card">
+        <div class="application-header">
+          <div>
+            <h2>{{ app.productName }}</h2>
+            <p class="application-id">Application Number: {{ app.applicationNumber }}</p>
+            <p class="date">Submitted on: {{ app.submittedAt | date: 'dd MMM yyyy' }}</p>
+          </div>
+
+          <span class="status" [class]="getStatusClass(app.status)">
+            {{ app.status }}
+          </span>
+        </div>
+
+        @if (!isRejected(app.status)) {
+          <div class="timeline">
+            <div class="timeline-step" [class.completed]="getProgress(app.status) >= 1">
+              <div class="step-circle">1</div>
+              <span>Submitted</span>
+            </div>
+
+            <div class="timeline-line" [class.completed]="getProgress(app.status) >= 2"></div>
+
+            <div class="timeline-step" [class.completed]="getProgress(app.status) >= 2">
+              <div class="step-circle">2</div>
+              <span>KYC Pending</span>
+            </div>
+
+            <div class="timeline-line" [class.completed]="getProgress(app.status) >= 3"></div>
+
+            <div class="timeline-step" [class.completed]="getProgress(app.status) >= 3">
+              <div class="step-circle">3</div>
+              <span>In Review</span>
+            </div>
+
+            <div class="timeline-line" [class.completed]="getProgress(app.status) >= 4"></div>
+
+            <div class="timeline-step" [class.completed]="getProgress(app.status) >= 4">
+              <div class="step-circle">4</div>
+              <span>Approved</span>
+            </div>
+          </div>
+
+          @if (app.remarks?.trim()) {
+            <p class="remarks"><strong>Remarks:</strong> {{ app.remarks }}</p>
+          }
+        } @else {
+          <div class="rejected-message">
+            <p>
+              This application was rejected. Please contact support for more information.
+            </p>
+            @if (app.remarks?.trim()) {
+              <p class="rejected-remarks"><strong>Remarks:</strong> {{ app.remarks }}</p>
+            }
+          </div>
+        }
+      </div>
+    } @empty {
+      <div class="state-card">
+        <h2>No applications found</h2>
+        <p>You have not submitted any banking applications yet.</p>
+      </div>
+    }
   }
 </div>

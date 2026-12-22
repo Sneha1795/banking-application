@@ -3,6 +3,8 @@
 A full-stack banking onboarding and customer support platform built with **Angular 22**, **ASP.NET Core (.NET 11)**, **SQL Server (Local / AWS RDS)**, **AWS S3**, and **Groq AI**.
 
 ---
+# Live Demo 
+Try the application here: https://banking-application-bice.vercel.app/
 
 ## Features
 

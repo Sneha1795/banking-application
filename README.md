@@ -6,6 +6,26 @@ A full-stack banking onboarding and customer support platform built with **Angul
 # Live Demo 
 Try the application here: https://banking-application-bice.vercel.app/
 
+
+The application provides two role-based portals:
+
+### Customer Portal
+
+New users can register and log in to access the Customer Portal, 
+where they can manage their profiles, apply for banking products, 
+upload KYC documents, track applications, and raise support tickets.
+
+### Support Agent Portal
+
+To explore the Support Agent Portal, including customer management, 
+application processing, KYC verification, and the AI Support Assistant, 
+log in using the following demo credentials:
+
+Email: agent@mybank.com
+Password: Agent@123
+
+**Note:** New registrations create Customer accounts only. 
+Use the above demo credentials to access the Support Agent Portal.
 ## Features
 
 ### Customer Portal
